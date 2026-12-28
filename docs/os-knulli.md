@@ -124,6 +124,10 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
 - Wi-Fi in the menu: Knulli's `knulli-wifi` needs connman, which doesn't run here. Ours (`os/layer/usr/bin/knulli-wifi`) passes everything
   to `/etc/tsp-wifi.sh` in the base system, which uses wpa_supplicant and the menu's settings. `home.conf` still goes first if it exists.
 
+- Menu icons (2026-12-28): aeroplane mode uses our `knulli-planemode` (Knulli's asks connman). The USB network device is called `gadget0`,
+  because the menu counts every `usb0` address as "connected". In the power saver mode "enhanced" the clock, battery and network icons stood
+  still until a button was pressed; now the menu draws one frame per minute (`tsp-power-saver-clock.patch`).
+
 ## To check
 
 - [x] Restart. [ ] Turn off from the menu and with the power button. [ ] Suspend with the power button while a game runs.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# tsp-wifi.sh list|scanlist|apply|boot: Wi-Fi with the settings of the menu (wifi.enabled, wifi.ssid, wifi.key in knulli.conf). The menu calls it
+# tsp-wifi.sh list|scanlist|apply|boot|off|on: Wi-Fi with the settings of the menu (wifi.enabled, wifi.ssid, wifi.key in knulli.conf). The menu calls it
 # through os/layer/usr/bin/knulli-wifi. A network in /etc/wpa_supplicant/home.conf (wifi-boot.sh) goes first at the start.
 S=/mnt/os/userdata/system/knulli.conf; C=/etc/wpa_supplicant/menu.conf; H=/etc/wpa_supplicant/home.conf
 get() { sed -n "s/^$1=//p" $S 2>/dev/null | tail -1; }
@@ -25,4 +25,6 @@ list|scanlist)
 	sed -n 's/^	SSID: //p' /tmp/scan.txt | grep -v '^\(\\x00\)*$' | sort -u | while IFS= read -r l; do printf '%b\n' "$l"; done ;;
 apply) apply ;;
 boot) [ -f $H ] || apply ;;
+off) down; ip link set wlan0 down ;;	# aeroplane mode (knulli-planemode)
+on) ip link set wlan0 up; if [ -f $H ]; then /root/wifi-up.sh; else apply; fi ;;
 esac

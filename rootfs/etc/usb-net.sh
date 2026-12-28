@@ -17,6 +17,8 @@ if [ ! -d $G ]; then
     mkdir $G/functions/ncm.usb0
     echo 02:54:53:50:00:01 > $G/functions/ncm.usb0/dev_addr
     echo 02:54:53:50:00:02 > $G/functions/ncm.usb0/host_addr
+    # Not usb0: the menu would show its fixed address as "connected to a network"
+    echo 'gadget%d' > $G/functions/ncm.usb0/ifname
     ln -s $G/functions/ncm.usb0 $G/configs/c.1/
     ls /sys/class/udc > $G/UDC
 fi

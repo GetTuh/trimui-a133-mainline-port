@@ -1,0 +1,12 @@
+#!/bin/sh
+# knulli-planemode status|enable|disable: Wi-Fi interface down and Bluetooth blocked. Knulli's own asks connman, which doesn't run here.
+# Wi-Fi's own radio switch (rfkill) doesn't stay on "blocked". rfkill-xr829-bt cuts the Bluetooth chip's power: it would lose its firmware.
+bt() { for r in /sys/class/bluetooth/hci0/rfkill*/soft; do [ ! -e "$r" ] || echo "$r"; done; }
+wifi() { chroot /proc/1/root /bin/sh /etc/tsp-wifi.sh "$1" >/dev/null 2>&1; }
+case "$1" in
+status) f=$(cat /sys/class/net/wlan0/flags 2>/dev/null || echo 0); on=on; [ $((f & 1)) = 0 ] || on=off
+	for r in $(bt); do [ "$(cat "$r")" = 1 ] || on=off; done; echo $on ;;
+enable) wifi off; for r in $(bt); do echo 1 > "$r"; done ;;
+disable) for r in $(bt); do echo 0 > "$r"; done; wifi on ;;
+*) echo "$0 status|enable|disable" >&2; exit 1 ;;
+esac

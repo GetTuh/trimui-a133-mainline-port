@@ -1,0 +1,26 @@
+Power saver mode "enhanced": update the clock, battery and network icons once a minute
+
+--- a/es-core/src/PowerSaver.cpp
++++ b/es-core/src/PowerSaver.cpp
+@@ -3,6 +3,7 @@
+ #include "AudioManager.h"
+ #include "Settings.h"
+ #include <SDL.h>
++#include <chrono>
+ #include "math/Misc.h"
+ 
+ bool PowerSaver::mState = false;
+@@ -43,6 +44,13 @@
+ 
+ int PowerSaver::getTimeout()
+ {
++	 if (mMode == ENHANCED && !mRunningScreenSaver)
++	 {
++		 // One frame when the minute changes: clock, battery and network icons would stand still until the next button press
++		 int minute = 60020 - (int)(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() % 60000);
++		 return mScreenSaverTimeout > 0 && mScreenSaverTimeout < minute ? mScreenSaverTimeout : minute;
++	 }
++
+ 	 if (mMode == INSTANT || mMode == ENHANCED)
+ 		 return mRunningScreenSaver ? mWakeupTimeout : mScreenSaverTimeout;
+ 

@@ -34,11 +34,13 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - [x] Every firmware file in the image may be passed on. GPU: yes, licence included. XR829 Wi-Fi and Bluetooth: no licence, so it isn't in the
   image; the console copies it from its own stock system at the first start, read only (tested: Wi-Fi and Bluetooth work, 0 sectors written).
   Firmware for other devices (554 MB) is left out
-- [ ] No closed driver, no stock files, no games, no BIOS files. "Sparta" is a separate project and isn't included
+- [x] No closed driver, no stock files, no games, no BIOS files (the file was searched, also for private data: only public author addresses and test keys). "Sparta" is a separate project and isn't included
 - [x] SSH: keys only, and the image has none, so nobody can log in until the owner adds one
-- [ ] One file for a whole card: writes with any flasher, fills the card at the first start
+- [x] One file for a whole card (1.6 GB, `os/mkcard.sh`), fills the card at the first start
 - [x] Wi-Fi from the menu: list, connect, wrong key reported, off (2026-12-28, called the way the menu does it)
-- [ ] First start on an empty card, without this console's settings: menu, buttons, sound, Wi-Fi from the menu
+- [x] First start without this console's settings (2026-12-28). The console started the base system out of the file itself: last partition grown,
+  firmware copied, menu after 22 s, reacts to a scripted button, sound output ready, Wi-Fi connected, 0 sectors written to the internal storage
+- [ ] The same from a real card: the only part not tested is U-Boot and the partition table of the file, and real buttons and sound
 
 **Done when:** a blank card, flashed from that one file, reaches the menu with buttons, sound and Wi-Fi working.
 
@@ -102,8 +104,8 @@ The biggest and riskiest item, so it gets its own milestone.
 
 ## Known issues
 
-- To check: do the menu's clock, battery level and video previews still update in the power saver mode "enhanced"?
-- The menu shows an aeroplane although Wi-Fi is on (guess: it asks connman, which we don't use)
+- To check: do video previews play in the power saver mode "enhanced"?
+- GBA games ask about a missing BIOS first, although mGBA doesn't need one (M3)
 
 ## Dismissed
 
