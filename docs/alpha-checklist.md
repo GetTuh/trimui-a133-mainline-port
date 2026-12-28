@@ -100,13 +100,15 @@ The biggest and riskiest item, so it gets its own milestone.
 
 Not before the alpha is out.
 
+- **First thing after the alpha: upgrade everything to the latest versions** (Linux 7.4 or newer, Mesa, Buildroot/Knulli, emulators). The alpha
+  stays on what is tested now (the user, 2026-12-28)
 - Kernel, each one kept only if it measures better:
   - thin LTO (2026-12-28: mixed, pipe +12%, syscalls -9%, fight 43.2 vs 42.4 fps from one run each)
   - `-mcpu=cortex-a53`
   - multi-generational LRU
   - unneeded tracing off
   - CPU idle states
-  - BORE: its patch is reported not to build on 7.3 yet
+  - BORE: its patch is reported not to build on 7.3, so try it with the upgrade to 7.4
 - [x] zram as swap, 512 MB, lz4 (was already done when this list was made)
 - GPU clock and voltage scaling (fixed at 702 MHz)
 - PPSSPP shown directly; "show FPS" for PPSSPP
