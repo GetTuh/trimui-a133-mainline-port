@@ -38,7 +38,7 @@ patches/
   linux/         Kernel series (109 patches) and defconfig
   u-boot/        Board support, DRAM arbiter priorities, Wi-Fi MAC alias (3 patches)
   tf-a/          Watchdog fix for system reset (1 patch)
-  mesa/          PowerVR Vulkan driver fixes (30 patches) and build_mesa.sh
+  mesa/          PowerVR Vulkan driver and Zink fixes (32 patches) and build_mesa.sh
 rootfs/          Files installed on the device
   etc/inittab           busybox init: mounts, watchdog, the scripts below, serial shell
   etc/usb-net.sh        USB network gadget (10.55.0.2) and SSH server at boot

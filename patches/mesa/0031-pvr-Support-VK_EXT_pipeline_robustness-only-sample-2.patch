@@ -1,0 +1,220 @@
+From ce43ff7766c44b0a6c92167fd37e295e16eade38 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 14:43:40 +0000
+Subject: [PATCH 31/32] pvr: Support VK_EXT_pipeline_robustness, only sample 2D
+ views of 3D images if asked to
+
+Zink enables robustBufferAccess and image2DViewOf3D, which made all OpenGL
+programs take slow paths:
+
+- With robustBufferAccess uniform buffers aren't loaded into shared
+  registers. With VK_EXT_pipeline_robustness Zink only asks for it in robust
+  contexts.
+- With image2DViewOf3D all 2D textures were sampled as 3D ones, which also
+  prevents ITRSMP. Sampling such views needs sampler2DViewOf3D, which Zink
+  doesn't enable.
+
+The sway compositor on the TrimUI Smart Pro needs half the GPU time.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_data.h               |  2 +
+ src/imagination/pco/pco_nir_tex.c            |  2 +-
+ src/imagination/vulkan/pvr_arch_pipeline.c   | 40 +++++++++++++++++---
+ src/imagination/vulkan/pvr_physical_device.c | 14 +++++++
+ 4 files changed, 52 insertions(+), 6 deletions(-)
+
+diff --git a/src/imagination/pco/pco_data.h b/src/imagination/pco/pco_data.h
+index 2f33714e..63e07e54 100644
+--- a/src/imagination/pco/pco_data.h
++++ b/src/imagination/pco/pco_data.h
+@@ -282,8 +282,10 @@ typedef struct _pco_common_data {
+    } uses;
+ 
+    bool robust_buffer_access;
++   bool robust_vertex_inputs;
+    bool null_descriptor;
+    bool image_2d_view_of_3d;
++   bool sampler_2d_view_of_3d;
+    bool image_sliced_view_of_3d;
+    bool multiview;
+ } pco_common_data;
+diff --git a/src/imagination/pco/pco_nir_tex.c b/src/imagination/pco/pco_nir_tex.c
+index 5de412fb..2254793f 100644
+--- a/src/imagination/pco/pco_nir_tex.c
++++ b/src/imagination/pco/pco_nir_tex.c
+@@ -595,7 +595,7 @@ static bool lower_tex(nir_builder *b, nir_tex_instr *tex, void *cb_data)
+          nir_vec2(b,
+                   nir_umod_imm(b, tex_srcs[nir_tex_src_coord], 8192),
+                   nir_udiv_imm(b, tex_srcs[nir_tex_src_coord], 8192));
+-   } else if (data->common.image_2d_view_of_3d && tex->op != nir_texop_lod &&
++   } else if (data->common.sampler_2d_view_of_3d && tex->op != nir_texop_lod &&
+               tex->sampler_dim == GLSL_SAMPLER_DIM_2D && !tex->is_array) {
+       tex->sampler_dim = GLSL_SAMPLER_DIM_3D;
+       params.sampler_dim = tex->sampler_dim;
+diff --git a/src/imagination/vulkan/pvr_arch_pipeline.c b/src/imagination/vulkan/pvr_arch_pipeline.c
+index d3e17fb9..7d0dcdb4 100644
+--- a/src/imagination/vulkan/pvr_arch_pipeline.c
++++ b/src/imagination/vulkan/pvr_arch_pipeline.c
+@@ -174,6 +174,13 @@ static VkResult pvr_pds_fragment_program_create(
+    return VK_SUCCESS;
+ }
+ 
++static inline bool
++pvr_buffer_behavior_is_robust(VkPipelineRobustnessBufferBehaviorEXT behavior)
++{
++   return behavior == VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_ROBUST_BUFFER_ACCESS ||
++          behavior == VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_ROBUST_BUFFER_ACCESS_2;
++}
++
+ static inline size_t pvr_pds_get_max_vertex_program_const_map_size_in_bytes(
+    const struct pvr_device_info *dev_info,
+    bool robust_buffer_access)
+@@ -248,12 +255,13 @@ static VkResult pvr_pds_vertex_attrib_program_create_and_upload(
+    struct pvr_device *const device,
+    const VkAllocationCallbacks *const allocator,
+    struct pvr_pds_vertex_primary_program_input *const input,
++   const bool robust_buffer_access,
+    struct pvr_pds_attrib_program *const program_out)
+ {
+    const size_t const_entries_size_in_bytes =
+       pvr_pds_get_max_vertex_program_const_map_size_in_bytes(
+          &device->pdevice->dev_info,
+-         device->vk.enabled_features.robustBufferAccess);
++         robust_buffer_access);
+    struct pvr_pds_upload *const program = &program_out->program;
+    struct pvr_pds_info *const info = &program_out->info;
+    struct pvr_const_map_entry *new_entries;
+@@ -280,7 +288,7 @@ static VkResult pvr_pds_vertex_attrib_program_create_and_upload(
+       input,
+       NULL,
+       info,
+-      device->vk.enabled_features.robustBufferAccess,
++      robust_buffer_access,
+       &device->pdevice->dev_info);
+ 
+    code_size_in_dwords = info->code_size_in_dwords;
+@@ -301,7 +309,7 @@ static VkResult pvr_pds_vertex_attrib_program_create_and_upload(
+       input,
+       staging_buffer,
+       info,
+-      device->vk.enabled_features.robustBufferAccess,
++      robust_buffer_access,
+       &device->pdevice->dev_info);
+ 
+    assert(info->code_size_in_dwords <= code_size_in_dwords);
+@@ -453,6 +461,7 @@ static VkResult pvr_pds_vertex_attrib_programs_create_and_upload(
+          pvr_pds_vertex_attrib_program_create_and_upload(device,
+                                                          allocator,
+                                                          &input,
++                                                         shader_data->common.robust_vertex_inputs,
+                                                          &programs_out[i]);
+       if (result != VK_SUCCESS) {
+          for (uint32_t j = 0; j < i; j++) {
+@@ -973,6 +982,7 @@ static void pvr_pipeline_finish(struct pvr_device *device,
+ static void pvr_early_init_shader_data(pco_data *data,
+                                        nir_shader *nir,
+                                        const void *pCreateInfo,
++                                       const VkPipelineShaderStageCreateInfo *stage_info,
+                                        struct pvr_device *const device);
+ 
+ static void
+@@ -1068,7 +1078,11 @@ static VkResult pvr_compute_pipeline_compile(
+    if (result != VK_SUCCESS)
+       goto err_free_build_context;
+ 
+-   pvr_early_init_shader_data(&shader_data, nir, pCreateInfo, device);
++   pvr_early_init_shader_data(&shader_data,
++                              nir,
++                              pCreateInfo,
++                              &pCreateInfo->stage,
++                              device);
+    pco_preprocess_nir(pco_ctx, nir, &shader_data);
+    pvr_preprocess_shader_data(&shader_data,
+                               nir,
+@@ -2898,12 +2912,24 @@ static void pvr_postprocess_shader_data(pco_data *data,
+ static void pvr_early_init_shader_data(pco_data *data,
+                                        nir_shader *nir,
+                                        const void *pCreateInfo,
++                                       const VkPipelineShaderStageCreateInfo *stage_info,
+                                        struct pvr_device *const device)
+ {
+    const VkGraphicsPipelineCreateInfo *pGraphicsCreateInfo = pCreateInfo;
+ 
++   /* pNext is at the same place in all pipeline create infos. */
++   struct vk_pipeline_robustness_state rs;
++   vk_pipeline_robustness_state_fill(
++      &device->vk.robustness_state,
++      &rs,
++      ((const VkBaseInStructure *)pCreateInfo)->pNext,
++      stage_info->pNext);
++
+    data->common.robust_buffer_access =
+-      device->vk.enabled_features.robustBufferAccess;
++      pvr_buffer_behavior_is_robust(rs.uniform_buffers) ||
++      pvr_buffer_behavior_is_robust(rs.storage_buffers);
++   data->common.robust_vertex_inputs =
++      pvr_buffer_behavior_is_robust(rs.vertex_inputs);
+ 
+    data->common.null_descriptor = device->vk.enabled_features.nullDescriptor;
+ 
+@@ -2912,6 +2938,9 @@ static void pvr_early_init_shader_data(pco_data *data,
+    data->common.image_2d_view_of_3d =
+       device->vk.enabled_features.image2DViewOf3D;
+ 
++   data->common.sampler_2d_view_of_3d =
++      device->vk.enabled_features.sampler2DViewOf3D;
++
+    data->common.image_sliced_view_of_3d =
+       device->vk.enabled_features.imageSlicedViewOf3D;
+ 
+@@ -3282,6 +3311,7 @@ pvr_graphics_pipeline_compile(struct pvr_device *const device,
+       pvr_early_init_shader_data(&shader_data[stage],
+                                  nir_shaders[stage],
+                                  pCreateInfo,
++                                 &pCreateInfo->pStages[stage_index],
+                                  device);
+       pco_preprocess_nir(pco_ctx, nir_shaders[stage], &shader_data[stage]);
+    }
+diff --git a/src/imagination/vulkan/pvr_physical_device.c b/src/imagination/vulkan/pvr_physical_device.c
+index c1e60f7a..a46098d1 100644
+--- a/src/imagination/vulkan/pvr_physical_device.c
++++ b/src/imagination/vulkan/pvr_physical_device.c
+@@ -215,6 +215,7 @@ static void pvr_physical_device_get_supported_extensions(
+       .EXT_map_memory_placed = true,
+       .EXT_non_seamless_cube_map = true,
+       .EXT_physical_device_drm = true,
++      .EXT_pipeline_robustness = true,
+       .EXT_primitive_topology_list_restart = true,
+       .EXT_private_data = true,
+       .EXT_provoking_vertex = true,
+@@ -488,6 +489,9 @@ static void pvr_physical_device_get_supported_features(
+       /* VK_EXT_image_sliced_view_of_3d */
+       .imageSlicedViewOf3D = true,
+ 
++      /* VK_EXT_pipeline_robustness */
++      .pipelineRobustness = true,
++
+       /* VK_EXT_map_memory_placed */
+       .memoryMapPlaced = true,
+       .memoryMapRangePlaced = false,
+@@ -915,6 +919,16 @@ static bool pvr_physical_device_get_properties(
+       .provokingVertexModePerPipeline = true,
+       .transformFeedbackPreservesTriangleFanProvokingVertex = false,
+ 
++      /* VK_EXT_pipeline_robustness */
++      .defaultRobustnessStorageBuffers =
++         VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_DISABLED_EXT,
++      .defaultRobustnessUniformBuffers =
++         VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_DISABLED_EXT,
++      .defaultRobustnessVertexInputs =
++         VK_PIPELINE_ROBUSTNESS_BUFFER_BEHAVIOR_DISABLED_EXT,
++      .defaultRobustnessImages =
++         VK_PIPELINE_ROBUSTNESS_IMAGE_BEHAVIOR_ROBUST_IMAGE_ACCESS_EXT,
++
+       /* Vulkan 1.1 / VK_KHR_robustness2 */
+       .robustStorageBufferAccessSizeAlignment = PVR_STORAGE_BUFFER_OFFSET_ALIGNMENT,
+       .robustUniformBufferAccessSizeAlignment = PVR_STORAGE_BUFFER_OFFSET_ALIGNMENT,
+-- 
+2.53.0
+

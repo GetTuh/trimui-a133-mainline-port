@@ -1,8 +1,16 @@
 #!/bin/sh
-# knulli-es.sh <program...>: cage from the Alpine chroot, the program from Knulli (first test)
+# knulli-es.sh [program...]: Knulli's EmulationStation (or another program) with sound, from the running system.
+# Only the services it needs are started, not Knulli's init scripts.
 R=/mnt/os/root
-mkdir -p $R/run/xdg /tmp/edge/tmp/xdg
-mountpoint -q $R/run/xdg || mount --bind /tmp/edge/tmp/xdg $R/run/xdg
-pidof cage >/dev/null || { rm -f /tmp/edge/tmp/xdg/wayland-*; setsid sh /root/wayland-session.sh sleep 100000 > /tmp/cage.log 2>&1 < /dev/null & sleep 6; }
-W=$(ls /tmp/edge/tmp/xdg | grep -m1 "^wayland-[0-9]$")
-exec chroot $R /usr/bin/env -i HOME=/userdata/system PATH=/usr/bin:/usr/sbin:/bin:/sbin LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 XDG_RUNTIME_DIR=/run/xdg WAYLAND_DISPLAY=$W SDL_VIDEODRIVER=wayland SDL_NOMOUSE=1 MESA_LOADER_DRIVER_OVERRIDE=zink PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1 "$@"
+sh /root/tsp-knulli.sh start || exit 1
+ip link set lo up
+echo trimui-smart-pro > $R/boot/boot/knulli.board
+[ $# -gt 0 ] || set -- emulationstation --no-splash
+exec chroot $R /usr/bin/env -i HOME=/userdata/system PATH=/usr/bin:/usr/sbin:/bin:/sbin LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 \
+	/bin/bash -c '
+. /etc/profile.d/xdg.sh; . /etc/profile.d/dbus.sh
+pidof dbus-daemon >/dev/null || { mkdir -p /var/run/dbus /var/lib/dbus; dbus-uuidgen --ensure; /etc/init.d/S01dbus start; }
+pidof udevd >/dev/null || { /sbin/udevd -d; udevadm trigger --action=add --subsystem-match=input --subsystem-match=sound; udevadm settle --timeout=10; }
+pidof pipewire >/dev/null || /etc/init.d/S06audio start
+[ -e /userdata/system/data.version ] || sh /etc/init.d/S12populateshare start  # only creates folders and copies defaults
+cd /userdata; exec tsp-session "$@"' knulli-es "$@"

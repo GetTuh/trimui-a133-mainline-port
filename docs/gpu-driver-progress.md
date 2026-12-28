@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0030`, `patches/linux/0101` to `0107`.
+Patches: `patches/mesa/0011` to `0032`, `patches/linux/0101` to `0107`.
 
 ## Done
 
@@ -266,6 +266,12 @@ Patches: `patches/mesa/0011` to `0030`, `patches/linux/0101` to `0107`.
 
 What is known to limit each group of scenes, and the ideas that weren't tried yet, most promising first.
 
+0. **OpenGL through Zink was never measured before 2026-12-28**, all benchmarks used Vulkan. Zink enables Vulkan features that
+   sent every program down slow paths. Fixed: robust buffer access is now per pipeline and 2D textures aren't sampled as 3D
+   (Mesa 0031); uniforms that switch off parts of a shader are inlined (0032). EmulationStation's frame 34.5 -> 10.4 ms, sway's GPU
+   time halved, scrolling 29 -> 59 fps. Checks against the previous driver: 156/156 images, 60/60 blends, 16 meshes identical.
+   Ideas: `image2DViewOf3D` still slows down storage images; a `discard` or branch that a uniform turns off could be skipped in
+   the driver itself, for Vulkan programs too (one full screen quad: 13 ms with it, about 3 ms without); GL benchmarks against stock.
 1. **Texture reads with an explicit level: done for constants and plain uniforms** (Mesa 0030). A level per pixel (`pplod`)
    makes a read 2.5 times slower. SMP has an input for one level for all pixels (`s3`). Rules found by testing: it only works
    from a **shared register**; temps give wrong levels and constant registers read as 0. Without `pplod` and without `s3` the

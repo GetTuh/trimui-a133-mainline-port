@@ -1,0 +1,90 @@
+From eeecc4fedf88203c88b0c120337d2caa26fbb15e Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 14:43:40 +0000
+Subject: [PATCH 32/32] zink: Inline uniforms on PowerVR, fix the cache key for
+ it
+
+EmulationStation draws nearly everything with a shader with optional rounded
+corners (discard) and saturation. A full screen quad took 13 ms with both
+turned off, the whole menu 34.5 ms, and 10.4 ms with inlined uniforms.
+
+- Set the option before the disk cache key is calculated. Both kinds of
+  shaders shared a key, so the option did nothing with a filled cache.
+- Keep using existing variants after ZINK_MAX_INLINED_VARIANTS is reached.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/gallium/drivers/zink/zink_program.c | 20 +++++++++++++++++++-
+ src/gallium/drivers/zink/zink_screen.c  | 11 +++++++++--
+ 2 files changed, 28 insertions(+), 3 deletions(-)
+
+diff --git a/src/gallium/drivers/zink/zink_program.c b/src/gallium/drivers/zink/zink_program.c
+index 61560b5f..600135f4 100644
+--- a/src/gallium/drivers/zink/zink_program.c
++++ b/src/gallium/drivers/zink/zink_program.c
+@@ -106,6 +106,23 @@ shader_module_hash(const struct zink_shader_module *zm)
+    return _mesa_hash_data(zm->key, key_size);
+ }
+ 
++/* Whether there already is a variant for the current values of the inlined uniforms. */
++static bool
++has_inlined_variant(struct zink_gfx_program *prog, mesa_shader_stage stage,
++                    const struct zink_shader_key *key, unsigned num_uniforms)
++{
++   for (unsigned i = 0; i < ARRAY_SIZE(prog->shader_cache[stage]); i++) {
++      util_dynarray_foreach(&prog->shader_cache[stage][i][1], struct zink_shader_module *, pzm) {
++         const struct zink_shader_module *zm = *pzm;
++         const unsigned offset = zm->key_size + (zm->has_nonseamless ? sizeof(uint32_t) : 0);
++         if (zm->num_uniforms == num_uniforms &&
++             !memcmp(zm->key + offset, key->base.inlined_uniform_values, num_uniforms * sizeof(uint32_t)))
++            return true;
++      }
++   }
++   return false;
++}
++
+ ALWAYS_INLINE static void
+ gather_shader_module_info(struct zink_context *ctx, struct zink_screen *screen,
+                           struct zink_shader *zs, struct zink_gfx_program *prog,
+@@ -118,7 +135,8 @@ gather_shader_module_info(struct zink_context *ctx, struct zink_screen *screen,
+    struct zink_shader_key *key = &state->shader_keys.key[stage];
+    if (has_inline && ctx && zs->info.num_inlinable_uniforms &&
+        ctx->inlinable_uniforms_valid_mask & BITFIELD64_BIT(stage)) {
+-      if (zs->can_inline && (screen->is_cpu || prog->inlined_variant_count[stage] < ZINK_MAX_INLINED_VARIANTS))
++      if (zs->can_inline && (screen->is_cpu || prog->inlined_variant_count[stage] < ZINK_MAX_INLINED_VARIANTS ||
++                             has_inlined_variant(prog, stage, key, zs->info.num_inlinable_uniforms)))
+          *inline_size = zs->info.num_inlinable_uniforms;
+       else
+          key->inline_uniforms = false;
+diff --git a/src/gallium/drivers/zink/zink_screen.c b/src/gallium/drivers/zink/zink_screen.c
+index c648181e..a4a858a8 100644
+--- a/src/gallium/drivers/zink/zink_screen.c
++++ b/src/gallium/drivers/zink/zink_screen.c
+@@ -4102,6 +4102,15 @@ zink_internal_create_screen(const struct pipe_screen_config *config, int64_t dev
+    zink_screen_fence_init(&screen->base);
+ 
+    zink_screen_init_compiler(screen);
++   /* This changes the cached shaders, so it has to be known before the cache key
++    * is calculated. On PowerVR discards and flattened branches are expensive even
++    * if an uniform turns them off.
++    */
++   screen->driconf.inline_uniforms =
++      debug_get_bool_option("ZINK_INLINE_UNIFORMS",
++                            screen->is_cpu ||
++                            zink_driverid(screen) == VK_DRIVER_ID_IMAGINATION_OPEN_SOURCE_MESA);
++
+    if (!disk_cache_init(screen)) {
+       if (!screen->driver_name_is_inferred)
+          mesa_loge("ZINK: failed to initialize disk cache");
+@@ -4120,8 +4129,6 @@ zink_internal_create_screen(const struct pipe_screen_config *config, int64_t dev
+ 
+    slab_create_parent(&screen->transfer_pool, sizeof(struct zink_transfer), 16);
+ 
+-   screen->driconf.inline_uniforms = debug_get_bool_option("ZINK_INLINE_UNIFORMS", screen->is_cpu);
+-
+    if (!zink_screen_init_semaphore(screen)) {
+       if (!screen->driver_name_is_inferred)
+          mesa_loge("zink: failed to create timeline semaphore");
+-- 
+2.53.0
+

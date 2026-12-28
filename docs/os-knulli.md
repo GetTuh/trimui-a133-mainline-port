@@ -1,8 +1,9 @@
 # OS: Knulli on the mainline kernel
 
 Goal: a Buildroot system with EmulationStation like Knulli's, on this repository's boot chain, kernel and open GPU driver.
-Status 2026-12-28: EmulationStation starts and draws correctly on Linux 7.3.4 and the open driver, about 4% CPU in the menu.
-Started by hand with `os/knulli-es.sh`, in the cage compositor of the Alpine chroot. No sound, buttons and games not tested.
+Status 2026-12-28: EmulationStation and Doom (RetroArch, prboom) run on Linux 7.3.4 and the open driver, with sound and
+buttons, in sway from Knulli's own chroot. Menu scrolling 59 fps, Doom 59 fps with 77% idle CPU. Started by hand with
+`os/knulli-es.sh`.
 
 ## How the test system is built
 
@@ -49,13 +50,28 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 - SDL2 needs `/usr/share/X11/xkb`, which Knulli doesn't have ("Failed to create XKB context").
 - sway: `gbm_create_device failed`. It allocates buffers on the display controller, which can't render. Mesa needs a software
   driver (`-Dgallium-drivers=zink,softpipe`) for that; being built.
+- sway counts `transform` in the other direction than `wlr-randr`: 270, not 90.
+- Buttons: SDL2 ignores gamepads while its window has no keyboard focus, and there is no keyboard. Knulli's
+  `sdl2_disable_joystickShouldIgnoreEvent.patch` removes that. Knulli's programs also need functions its patches add
+  (`SDL_JoystickDevicePathById`; without it EmulationStation crashes on the first button). Build with `os/build-sdl2.sh`.
+- The patched SDL2 only finds gamepads through udev. `knulli-es.sh` starts udevd and triggers only input and sound. Rules that
+  mount disks or touch the network are masked in `os/layer/etc/udev/rules.d`.
+- SDL2 needs `SDL_OPENGL=OFF`, otherwise RetroArch stops with "Could not initialize OpenGL / GLES library".
+- Loopback has to be up (EmulationStation's local interface on port 1234, RetroArch commands). Launch a game from a shell:
+  `curl -X POST -d /userdata/roms/prboom/doom1_shareware.wad http://127.0.0.1:1234/launch`
+- `S12populateshare` creates the folders in `/userdata`; it is safe (copies only). Without `system/logs` no game starts.
+- Sound: PipeWire with a fixed sink for `hw:0,0` (`os/layer/etc/pipewire`).
+- The menu ran at 20 to 30 fps at first: see Mesa 0031 and 0032 in `gpu-driver-progress.md`. Measure with `os/esfps.sh`.
 - The panel ID can't be read on some boots, the screen then stayed dark. Linux 0109 assumes the ER68576. Not confirmed yet:
   the boot after it could read the ID again.
 
 ## To check
 
-- [ ] Sound: "ALSA: Couldn't open audio device: Host is down" (PipeWire/PulseAudio isn't running in the chroot).
-- [ ] A game in RetroArch, and the standalone emulators.
+- [ ] `mklayer.py` should add `es_input_entry.xml` to Knulli's `es_input.cfg` itself; it is done by hand now.
+
+- [x] Sound (runs; volume buttons not done). [x] A game in RetroArch (Doom).
+- [ ] Other cores and the standalone emulators. [ ] Hotkeys in games (evmapy reports 0 devices). [ ] Leaving a game with the buttons.
+- [ ] Knulli's animated menu options: ES menu 43 fps while opening, not looked at.
 
 - [ ] EmulationStation and SDL2 need a display path: Knulli draws through the closed driver straight to the framebuffer. Here
       either SDL's KMS/DRM or Wayland, and the panel is portrait, so something has to rotate the picture.
