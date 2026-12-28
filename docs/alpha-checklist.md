@@ -1,64 +1,114 @@
-# Alpha release checklist
+# Alpha release milestones
 
-Goal: a card image that others can flash, play on and contribute to. Rule: only what is under **Must** stops the release. Everything
-else goes to **Known issues** in the release notes. Started 2026-12-28.
+Goal: a card image that others can flash, play on and contribute to. Started 2026-12-28.
 
-## Must
+## Rules
 
-### The image
-- [ ] Our own Buildroot image starts on the console, next to Knulli's ready-made system (`/mnt/os/boot/a133.part` is there, never started)
+1. Only one milestone is open at a time. Finish its "Done when" line before opening the next.
+2. A new idea goes to **Parking lot**, not into the open milestone.
+3. A bug stops the open milestone only if it breaks its "Done when" line. Otherwise it goes to **Known issues**.
+
+**Open now: M1**
+
+## M1: Our own image starts
+
 - [ ] Rebuilt with the current Mesa (0041), Linux and sway fixes
+- [ ] Our own Buildroot image starts on the console, next to Knulli's ready-made system (`/mnt/os/boot/a133.part` is there, never started)
+- [ ] Clean shutdown and restart from the menu, without file system errors
+- [ ] The internal storage is never written; taking the card out starts stock again
+
+**Done when:** it starts, shuts down and restarts 5 times in a row, and stock still starts without the card.
+
+## M2: Anyone can flash it
+
+- [ ] Every firmware file in the image may be passed on (GPU, XR829 Wi-Fi and Bluetooth): source and licence written down. First, because a "no" changes the image
+- [ ] No closed driver, no stock files, no games, no BIOS files. "Sparta" is a separate project and isn't included
+- [ ] SSH: off by default, or no fixed password that everybody knows
 - [ ] One file for a whole card: writes with any flasher, fills the card at the first start
 - [ ] First start on an empty card, without this console's settings: menu, buttons, sound, Wi-Fi from the menu
-- [ ] The internal storage is never written; taking the card out starts stock again
-- [ ] Clean shutdown and restart from the menu, without file system errors
 
-### Works for a player
+**Done when:** a blank card, flashed from that one file, reaches the menu with buttons, sound and Wi-Fi working.
+
+## M3: Everything plays
+
 - [x] Volume keys in every program, "Sparta" included (2026-12-28, confirmed by the user)
-- [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user). [ ] Headphones: not tried yet
-- [ ] One game each starts, plays and quits with the buttons: NES, SNES, Mega Drive, GBA, PS1, N64, PSP, Dreamcast, a port
+- [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user)
+- [ ] Headphones: not tried yet
+- [ ] One game each starts, plays and quits with the buttons:
+  - [ ] NES
+  - [ ] SNES
+  - [ ] Mega Drive
+  - [ ] GBA
+  - [ ] PS1
+  - [ ] N64
+  - [ ] PSP
+  - [ ] Dreamcast
+  - [ ] a port
 - [ ] RetroArch's menu (Menu + B) and quit (Menu + Start), confirmed with real presses
-- [ ] **Real sleep** (suspend to RAM instead of s2idle; the user wants it in the alpha, 2026-12-28): the power button sleeps and wakes, the
-  screen always comes back, Wi-Fi and sound too, and it lasts for days. Needs CPU power-down in TF-A, so it's the biggest item here
 - [ ] Battery level is right, and turns off safely when empty
-- [ ] Battery life measured by playing from full to empty once: menu, light game, heavy game
-- [ ] Battery savings, the easy ones (measured with `os/vab.sh`, see below):
-  - [x] The menu stops drawing when nothing moves: by far the biggest one. Linux 0115 (stick jitter) and ES's power saver mode "enhanced"
-    (stops after 3 s), set on the console and as the image's default. [ ] Check that clock, battery level and videos still update
-  - [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames
-  - [x] Fewer I2C transfers per CPU clock change (Linux 0114, register cache for the voltage regulator): 33 -> 4.5 interrupts
-  - [ ] Backlight: a lower default
-- [ ] Heat: an hour of a heavy game without a crash
 
-### Safe and legal to publish
-- [ ] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history
-- [ ] SSH: off by default, or no fixed password that everybody knows
-- [ ] No closed driver, no stock files, no games, no BIOS files. "Sparta" is a separate project and isn't included
-- [ ] Every firmware file in the image may be passed on (GPU, XR829 Wi-Fi and Bluetooth): source and licence written down
-- [ ] Licences and credits: Knulli, Batocera, Buildroot, Mesa, Linux, sway; sources or build steps for everything GPL
+**Done when:** every box above is ticked on the M2 image, not on the Knulli system.
+
+## M4: Real sleep
+
+The biggest and riskiest item, so it gets its own milestone.
+
+- [ ] CPU power-down in TF-A
+- [ ] Suspend to RAM instead of s2idle: the power button sleeps and wakes (the user wants it in the alpha, 2026-12-28)
+- [ ] The screen always comes back
+- [ ] Wi-Fi and sound come back too
+- [ ] It lasts for days
+
+**Done when:** 50 sleep and wake cycles without a failure, and one long sleep of at least 2 days.
+
+## M5: Battery and heat
+
+- [x] The menu stops drawing when nothing moves: by far the biggest one (idle GPU jobs 339 -> 0)
+- [x] Fewer I2C transfers per CPU clock change (register cache for the voltage regulator; I2C interrupts down 84%)
+- [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames
+- [ ] Backlight: a lower default
+- [ ] Heat: an hour of a heavy game without a crash, without the fan
+- [ ] Battery life measured by playing from full to empty once: menu, light game, heavy game. Last, so it measures the final settings
+
+**Done when:** the three battery life figures are written down for the README.
+
+## M6: Publish
+
 - [ ] Our own name: it mustn't look like an official Knulli release
-
-### For contributors
-- [ ] README: what it is, how to flash, how to go back to stock, what works
+- [ ] Version number in the menu and in the file name
+- [ ] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history
+- [ ] Licences and credits: Knulli, Batocera, Buildroot, Mesa, Linux, sway; sources or build steps for everything GPL
 - [ ] Builds from the repo alone on another PC, written steps
 - [ ] How to report a bug: one command that collects logs without private data
+- [ ] README: what it is, how to flash, how to go back to stock, what works
 - [ ] Known issues, and a list of good first tasks
-- [ ] Version number in the menu and in the file name
 
-## Good to have (not blocking)
-- Kernel, each one kept only if it measures better: `-mcpu=cortex-a53`, multi-generational LRU, unneeded tracing off, CPU idle states. Thin LTO: tried, no clear gain, see below. BORE: its patch is reported not to build
-  on 7.3 yet
+**Done when:** the final file passes the M2 and M3 checks again on a blank card. Then release.
+
+## Known issues
+
+- To check: do the menu's clock, battery level and video previews still update in the power saver mode "enhanced"?
+
+## Parking lot
+
+Not before the alpha is out.
+
+- Kernel, each one kept only if it measures better:
+  - thin LTO (2026-12-28: mixed, pipe +12%, syscalls -9%, fight 43.2 vs 42.4 fps from one run each)
+  - `-mcpu=cortex-a53`
+  - multi-generational LRU
+  - unneeded tracing off
+  - CPU idle states
+  - BORE: its patch is reported not to build on 7.3 yet
+- [x] zram as swap, 512 MB, lz4 (was already done when this list was made)
 - GPU clock and voltage scaling (fixed at 702 MHz)
 - PPSSPP shown directly; "show FPS" for PPSSPP
 - RGB lights, Bluetooth in the menu, evmapy hotkeys
-
 - **Pocket Native** (https://github.com/whovian64/pocket-native, asked for by the user): 3DS games recompiled to native ARM64 instead of
   emulated. Its README lists the TrimUI Smart Pro as played by testers, on TrimUI's own firmware, "OpenGL ES only, and some games may crash". Aim for its **Vulkan** renderer
   on our driver (our OpenGL is Zink on top of Vulkan, so that saves a layer); OpenGL ES is the fallback. To do: start it from Ports, buttons,
   sound, screen rotation, then compare both renderers in one game. It needs the user's own game dumps. MIT, its multiplayer code GPL 3.0 or
   later, its logos aren't free to use
-
-## Later
 - Video encoding, upstream submission
 
 ## Battery: what costs power
