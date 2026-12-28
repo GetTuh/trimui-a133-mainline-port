@@ -96,7 +96,9 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
 - [x] `mklayer.py` adds `es_input_entry.xml` to Knulli's `es_input.cfg` (a layer built with it isn't installed yet).
 
 - [x] Sound, volume and brightness. [x] A game in RetroArch (Doom).
-- [ ] Other cores and the standalone emulators. [ ] Hotkeys in games. [ ] Leaving a game with the buttons.
+- [x] Cores with the games Knulli ships (`os/emutest.sh`), launched from the menu, all at full speed, 69 to 75% idle CPU: Mega Drive
+  (genesisplusgx), SNES (snes9x), GBA (mgba), PC Engine (pce_fast), C64 (vice, 50 Hz).
+- [ ] Heavier ones: N64, Dreamcast, PSP, Saturn, DS (need games). [ ] Hotkeys in games. [ ] Leaving a game with the buttons.
 - [ ] Knulli's animated menu options: ES menu 43 fps while opening, not looked at.
 
 - [ ] EmulationStation and SDL2 need a display path: Knulli draws through the closed driver straight to the framebuffer. Here

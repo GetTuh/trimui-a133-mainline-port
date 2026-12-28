@@ -63,6 +63,7 @@
 !os/tsp-knulli.sh
 !os/knulli-es.sh
 !os/esfps.sh
+!os/emutest.sh
 !os/tsp-autostart.sh
 !os/sparta-run.sh
 !os/build-sdl2.sh
