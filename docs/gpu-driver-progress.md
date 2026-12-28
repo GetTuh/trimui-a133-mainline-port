@@ -17,27 +17,27 @@ correctness suite passes.
 
 | vkmark, 1280x720 headless, fps | open, start | open, now | stock | now vs stock |
 |---|---|---|---|---|
-| clear | 606 | 1014 | 1066 | 95% |
-| vertex | 391 | 630 | 663 | 95% |
-| texture |  | 616 | 640 | 96% |
+| clear | 606 | 1021 | 1066 | 96% |
+| vertex | 391 | 637 | 663 | 96% |
+| texture |  | 622 | 640 | 97% |
 | texture anisotropy=16 | 373 | 590 | 633 | 93% |
-| shading gouraud |  | 490 | 523 | 94% |
-| shading blinn-phong-inf |  | 467 | 518 | 90% |
-| shading phong | 126 | 357 | 422 | 85% |
-| shading cel |  | 336 | 386 | 87% |
-| effect2d edge |  | 268 | 329 | 81% |
-| effect2d blur | 47 | 92 | 121 | 76% |
-| desktop | 216 | 354 | 376 | 94% |
-| cube |  | 831 | 874 | 95% |
-| **total score** | **267** | **513** | **554** | **93%** |
+| shading gouraud |  | 495 | 523 | 95% |
+| shading blinn-phong-inf |  | 468 | 518 | 90% |
+| shading phong | 126 | 377 | 422 | 89% |
+| shading cel |  | 356 | 386 | 92% |
+| effect2d edge |  | 307 | 329 | 93% |
+| effect2d blur | 47 | 99 | 121 | 82% |
+| desktop | 216 | 358 | 376 | 95% |
+| cube |  | 838 | 874 | 96% |
+| **total score** | **267** | **523** | **554** | **94%** |
 
 **Stock is not beaten**, except for the plain texture pass, which is about equal. "Now" is one full run of vkmark's
-default list (13 scenes with `vertex` twice, 10 s each, 68 -> 84 C) with Mesa 0019, Linux 0104 and `cpufreq.sh`.
-Earlier full runs: 469, then 499 with Mesa 0016. Stock is one full run on another unit. About 1-2% of the gain in
+default list (13 scenes with `vertex` twice, 10 s each, 68 -> 82 C) with Mesa 0024, Linux 0104 and `cpufreq.sh`.
+Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019. Stock is one full run on another unit. About 1-2% of the gain in
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0024`, `patches/linux/0101` to `0104`.
+Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
 
 ## Done
 
@@ -129,7 +129,7 @@ Patches: `patches/mesa/0011` to `0024`, `patches/linux/0101` to `0104`.
 
 - **Iterate and sample in one instruction (ITRSMP)** (`pco_itrsmp.c`): no ALU group for the sample, no wait for the
   coordinates, no temps for them. Fences for iterations are placed after waits are final, and the allocator avoids
-  them. edge 274 -> 309, blur 97 -> 100 (2 s runs, not the full list). 74 fragment, 28 mesh and 60 blend images are
+  them. edge 274 -> 309, blur 97 -> 100 (2 s runs, not the full list). 74 fragment, 16 mesh and 60 blend images are
   identical, the suite passes.
 - **Texture coordinates calculated per vertex** (`pco_nir_link_coords.c`), **off by default**: `PCO_DEBUG=link_coords`.
   edge 338-350, blur 117-119. It changes 18 of 74 images by up to 1/255 because interpolating a sum rounds differently
@@ -140,7 +140,13 @@ Patches: `patches/mesa/0011` to `0024`, `patches/linux/0101` to `0104`.
   less, 336 -> 345 fps (stock 386), phong unchanged at 366 (stock 422). All test images identical, plus a shader with
   64 comparisons in every form including ties, NaN and infinity (`tools/gpu/cmpsel.frag`, 46 of them fused).
 
+- **Reordering for pairs** (`reorder_block` in `pco_pair.c`), newer than the table: phong 368 -> 380, cel 347 -> 354,
+  blinn-phong-inf 454 -> 469 in 2 s runs. Images identical, suite passes.
+
 ## Findings
+
+- Fewer groups are not faster if they read more than 4 different temps: there are 4 banks, so that always takes another
+  cycle. The first version of the reordering ignored it: cel had 2 groups less and went from 347 to 337 fps.
 
 - Every main instruction group costs 0.164 ms per 1280x720 layer, whatever it contains. Control groups (iterations,
   waits, ITRSMP) are not part of that.
@@ -222,7 +228,7 @@ Patches: `patches/mesa/0011` to `0024`, `patches/linux/0101` to `0104`.
 
 - [ ] Decide whether `link_coords` may be on by default. Without it edge (309 of 329) and blur (100 of 121) stay below
   stock.
-- [ ] cel and phong: better pairing of MADs. cel needs about 0.3 ms per frame less, phong 0.36 ms.
+- [ ] cel needs about 0.23 ms per frame less to match stock, phong 0.26 ms, blinn-phong-inf 0.2 ms.
 
 ## Failed or dropped
 
