@@ -7,19 +7,19 @@ sh /root/tsp-knulli.sh start >/dev/null || exit 1
 touch /tmp/es-hold; trap 'rm -f /tmp/es-hold' EXIT
 for p in $(pidof emulationstation Sparta); do kill $p; done
 i=0; while ps w | grep -q "[s]way -c" && [ $i -lt 10 ]; do sleep 1; i=$((i+1)); done
-mkdir -p $D /mnt/os/sparta/data; mountpoint -q $D || mount --bind /mnt/os/sparta $D
+mkdir -p $D /mnt/os/sparta/data-bench; mountpoint -q $D || mount --bind /mnt/os/sparta $D
 S="900:pad a;1140:pad a;1200:pad a;1380:pad start"; f=1440; while [ $f -le 4380 ]; do S="$S;$f:pad a"; f=$((f+60)); done
 cat > $D/start.sh <<X
 #!/bin/sh
 cd /opt/sparta
-export LD_LIBRARY_PATH=/opt/sparta/lib-tsp SPARTA_DATA_DIR=/opt/sparta/data SDL_VIDEO_DRIVER=wayland
+export LD_LIBRARY_PATH=/opt/sparta/lib-tsp SPARTA_DATA_DIR=/opt/sparta/data-bench SDL_VIDEO_DRIVER=wayland
 export SPARTA_RENDER_THREAD=1 SPARTA_CATCH_UP=1 SPARTA_HALF_RATE=0 SPARTA_SUBMIT_THREAD=1 SPARTA_PARALLEL_LISTS=1 SPARTA_INTERNAL_SCALE=1
 export SPARTA_MOVIE_SKIP=1 SPARTA_PERF=log SPARTA_FRAME_SKIP=0
 [ "\$1" = --install ] || export SPARTA_INPUT_SCRIPT="$S"
 exec ./$bin "\$@"
 X
 chmod 755 $D/start.sh
-if [ -e /mnt/os/sparta/data/EBOOT.ELF ]; then set -- "$@" /opt/sparta/start.sh --play; else exec chroot $R /opt/sparta/start.sh --install /opt/sparta/sparta.iso --in-place; fi
+if [ -e /mnt/os/sparta/data-bench/EBOOT.ELF ]; then set -- "$@" /opt/sparta/start.sh --play; else exec chroot $R /opt/sparta/start.sh --install /opt/sparta/sparta.iso --in-place; fi
 cd /; setsid sh /root/knulli-es.sh env "$@" > /mnt/os/sparta/run-$tag.log 2>&1 < /dev/null &
 # In the last seconds: GPU time per program and CPU time per thread
 T=/sys/kernel/tracing; [ -e $T/trace ] || mount -t tracefs t $T

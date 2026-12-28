@@ -210,6 +210,22 @@ the gain in fps is likely but not certain), GPU 91 -> 88% busy. `vkfbloop` passe
 - No shader seen so far in vkmark, EmulationStation or the emulators is known to spill, so this won't change their speed.
 - `PCO_DEBUG=ra_force_spill` never ends, so it's no use as a test.
 
+### Small passes that load their image (Mesa 0037, 2026-12-28)
+
+Firmware trace of one frame of "Sparta" (first fight, 41 ms of GPU time): main scene 10 ms of pixels and 6 ms of vertices, 14 small
+effect passes of 1.0-1.8 ms each (19 ms together), scaling to the screen 3 ms, the compositor's copy 3 ms. The shaders of the
+small passes are short (5-42 main groups), a pass of that size should take about 0.3 ms.
+
+- **A pass with `LOAD_OP_LOAD` read and wrote every tile of the framebuffer**, also where nothing was drawn. Those tiles already
+  have the right contents in memory. Now only clears process empty tiles.
+- **Unmodified depth was stored** (and loaded for that) if the render area was smaller than the image, and loaded if nothing tests it.
+- `vkarea` in a 480x272 image, before and after: 449x137 0.65 / 0.48 ms, 256x96 0.61 / 0.46 ms, 449x137 with D32S8 loaded and
+  stored 1.02 / 0.64 ms. Full-size passes are the same as before.
+- **"Sparta": 30.2 -> 37.6 fps** (one run each; the new one was hotter, 84 instead of 79 C, and its CPU slower, 1.70 instead of 1.88 GHz).
+- Risk checked: a render that runs out of geometry memory is split, and its tiles must not get lost. `vksplit` with a test build
+  limited to 4 MB (`PVR_GLOBAL_FREE_LIST_MAX_SIZE`): 90 split renders in the trace, 12 of 12 cases right. 156/156, 60/60 and 16/16
+  images identical, check.sh passes.
+
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
 - **vkmark's fps are too high for stock.** The stock driver lets about 180 frames queue up, and vkmark counts frames when
@@ -433,3 +449,5 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 - `tools/gpu/fwtrace.sh`, `fwtrace_jobs.py`: firmware trace of a vkmark scene, and when each job was kicked, unblocked
   and started.
 - `PCO_DEBUG=no_pair` turns pairing off, `no_ubo_push`, `no_pixout`, `no_sop` the other changes.
+- `tools/gpu/vkarea.c`, `smallpass.sh`: passes over a part of an image, with depth load and store options and a firmware trace of each.
+- `tools/gpu/vksplit.c` (`split.vert`): renders that run out of geometry memory. Needs a driver built with a small limit.
