@@ -243,6 +243,20 @@ although those could have been done during the frame before.
 - vkmark doesn't change, its scenes are full-screen passes: score 529, really drawn fps 0-1% below the table above (start at 62 C
   instead of 60). 0037 against 0039 in turns: clear 1015 / 1012, cube 841 / 835. vkpass flat 1.69, texture 2.47, blended 2.62 ms.
 
+### Next: rotated output without the compositor's copy (tested 2026-12-28, not built yet)
+
+The panel is portrait, so sway turns every frame: 3 ms of GPU time (12% of a "Sparta" frame, 3-4.6 ms seen), for every full-screen program.
+
+- **The tile writer (PBE) can rotate.** `PBESTATE_REG_WORD0.rotation`, which Mesa always sets to 0. `tools/gpu/vkrot.c` with a test
+  build: a linear 1280x720 image written with 90 (`x'=719-y, y'=x`) and 270 degrees (`x'=y, y'=1279-x`) and a line stride of 720
+  pixels: 0 of 921600 pixels wrong each. The clip rectangle stays in the picture's coordinates. The time it takes wasn't measured.
+- wlroots 0.18 shows a buffer directly when its `buffer_transform` is the output's transform (`scene_entry_try_direct_scanout`).
+- Plan: the Wayland WSI makes portrait buffers if the only output is turned and the swapchain fills it, and sets the transform.
+  `pvr_image` gets a rotation, used by render passes and as a transfer destination.
+- To solve first: everything that reads such an image has to turn the coordinates, too: `LOAD_OP_LOAD`, transfer source, sampling.
+  Programs ask for these usages routinely (Zink and "Sparta" both do), so they can't just be refused. Idea: a transfer to an
+  upright temporary image before such a read, as it's rare.
+
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
 - **vkmark's fps are too high for stock.** The stock driver lets about 180 frames queue up, and vkmark counts frames when
@@ -468,3 +482,5 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 - `PCO_DEBUG=no_pair` turns pairing off, `no_ubo_push`, `no_pixout`, `no_sop` the other changes.
 - `tools/gpu/vkarea.c`, `smallpass.sh`: passes over a part of an image, with depth load and store options and a firmware trace of each.
 - `tools/gpu/vksplit.c` (`split.vert`): renders that run out of geometry memory. Needs a driver built with a small limit.
+- `tools/gpu/vkrot.c`: finds out in which orientation the tile writer put a picture in memory.
+- `tools/gpu/bench.sh`: vkpass and vkmark's default list with the installed driver, result in `/tmp/bench.log`.
