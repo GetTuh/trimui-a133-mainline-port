@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0034`, `patches/linux/0101` to `0107`.
+Patches: `patches/mesa/0011` to `0035`, `patches/linux/0101` to `0107`.
 
 ## Done
 
@@ -191,6 +191,13 @@ vkmark has few draws per frame, so it never showed this. `tools/gpu/vkrec.c` mea
 - Checked (`tools/gpu/verify.sh`): check.sh passes, 156/156 shader images, 60/60 blends and all mesh images identical, and four
   shaders that really spill (`spill.frag` with 56 to 64 values) give the same images.
 
+### Drawing to an image while reading it (Mesa 0035, 2026-12-28)
+
+`VK_EXT_attachment_feedback_loop_layout`, with barriers inside of a render pass. A program that reads what it has drawn doesn't
+need to copy the image first. In "Sparta": 13 -> 5 copies a frame, 28.8 -> 30.2 fps (one run each, CPU at 1.80 and 1.88 GHz, so
+the gain in fps is likely but not certain), GPU 91 -> 88% busy. `vkfbloop` passes in 4 of 4 cases, check.sh passes, 156/156 shader,
+60/60 blend and 16/16 mesh images identical.
+
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
 - **vkmark's fps are too high for stock.** The stock driver lets about 180 frames queue up, and vkmark counts frames when
@@ -331,8 +338,6 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
       Spill several values per round. `PCO_DEBUG=ra_force_spill` never ends, so it's no use as a test.
 - [ ] Small constant uploads per draw (sample locations, blend constants, front face, dynamic buffers): each is an allocation of
       its own. Submitting 50 passes takes 2.8 ms.
-- [ ] `VK_EXT_attachment_feedback_loop_layout` (written, `vkfbloop` passes in 4 of 4 cases, including barriers inside of a pass):
-      copies 13 -> 5 a frame in that game, frame rate unchanged. Full image comparison not done yet, not installed.
 - [ ] Timestamp queries: the driver reports none (`timestampValidBits = 0`), games can't measure the GPU.
 - [x] Uniform buffers in shared registers. [x] Tile buffer copies. [x] Fences. [x] F16 blending.
 - [x] What still makes phong and blur slow: number of groups, see "Where to continue".
