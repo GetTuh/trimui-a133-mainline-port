@@ -69,6 +69,8 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
   after the next one through the AXP717 the panel answered. 0109 (assume the ER68576) doesn't help in that case.
   Screenshots don't show this problem: they are taken before the display controller. Check `dmesg | grep "panel ID"`.
   Still possible after a reset by the watchdog.
+- [ ] **Sleep:** 2026-12-28, power pressed, pressed again: screen black, backlight on (kernel with 0111, panel fine before).
+  Sleep is only s2idle so far. For later: real suspend to RAM, and cut the panel's power while asleep so that it starts clean.
 - Buttons in RetroArch (Knulli's defaults): Menu + B menu, Menu + Start quit, Menu + Y save, Menu + X load. Presses written to the
   gamepad's event device can't test combinations: the driver keeps reporting the real state and releases them.
 - Start at boot: `/etc/inittab` has `::once:/etc/tsp-autostart.sh`. It starts the menu again if it stops (gives up after 3 times

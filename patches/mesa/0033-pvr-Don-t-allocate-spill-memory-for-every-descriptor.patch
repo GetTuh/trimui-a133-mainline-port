@@ -1,0 +1,189 @@
+From 99902f911dc9744940a891e67e26899e80a79f0b Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 16:23:13 +0000
+Subject: [PATCH 33/34] pvr: Don't allocate spill memory for every descriptor
+ update
+
+The descriptor upload of every shader contained the address of its spill
+memory, also if nothing was spilled. That memory has 4 bytes for every
+instance the GPU can run, so each change of descriptors or push constants
+took about 16 KiB, and every 8 draws a new 128 KiB buffer from the kernel.
+Leave it out if the shader does not spill.
+
+Also keep up to 16 free buffers per sub-allocator instead of one.
+
+CPU time per draw with changed descriptors on a Cortex-A53 at 1.3 GHz:
+63 -> 7 us, freeing the command buffer 29 -> 3 us per draw.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/vulkan/pvr_arch_cmd_buffer.c | 13 ++++++--
+ src/imagination/vulkan/pvr_arch_pipeline.c   | 22 +++++++-----
+ src/imagination/vulkan/pvr_bo.c              | 35 +++++++++++---------
+ src/imagination/vulkan/pvr_bo.h              | 10 ++++--
+ 4 files changed, 53 insertions(+), 27 deletions(-)
+
+diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
+index e6b99bb0..d618caaa 100644
+--- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
++++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
+@@ -6248,10 +6248,19 @@ static VkResult pvr_setup_descriptor_mappings(
+          }
+ 
+          case PVR_BUFFER_TYPE_SPILL_INFO: {
++            /* Never read by the shader. The memory would be allocated for all
++             * instances with every upload.
++             */
++            if (!data->common.spilled_temps) {
++               PVR_WRITE(qword_buffer,
++                         device->null_state.zero_bo->vma->dev_addr.addr,
++                         special_buff_entry->const_offset,
++                         pds_info->data_size_in_dwords);
++               break;
++            }
++
+             unsigned spill_block_size =
+                data->common.spilled_temps * sizeof(uint32_t);
+-            spill_block_size = spill_block_size ? spill_block_size
+-                                                : sizeof(uint32_t);
+ 
+             size_t total_spill_mem_size =
+                spill_block_size * rogue_get_total_instance_count(dev_info);
+diff --git a/src/imagination/vulkan/pvr_arch_pipeline.c b/src/imagination/vulkan/pvr_arch_pipeline.c
+index 7d0dcdb4..ba7c39c2 100644
+--- a/src/imagination/vulkan/pvr_arch_pipeline.c
++++ b/src/imagination/vulkan/pvr_arch_pipeline.c
+@@ -623,14 +623,6 @@ static VkResult pvr_pds_descriptor_program_create_and_upload(
+       };
+    }
+ 
+-   if (data->common.spill_info.count > 0) {
+-      program.buffers[program.buffer_count++] = (struct pvr_pds_buffer){
+-         .type = PVR_BUFFER_TYPE_SPILL_INFO,
+-         .size_in_dwords = data->common.spill_info.count,
+-         .destination = data->common.spill_info.start,
+-      };
+-   }
+-
+    if (data->common.scratch_info.count > 0) {
+       program.buffers[program.buffer_count++] = (struct pvr_pds_buffer){
+          .type = PVR_BUFFER_TYPE_SCRATCH_INFO,
+@@ -682,6 +674,20 @@ static VkResult pvr_pds_descriptor_program_create_and_upload(
+       };
+    }
+ 
++   /* The registers are reserved before it is known whether anything is spilled.
++    * Leave them out if they aren't used, except that there is always something
++    * to upload.
++    */
++   if (data->common.spill_info.count > 0 &&
++       (data->common.spilled_temps > 0 ||
++        (!program.buffer_count && !program.descriptor_set_count))) {
++      program.buffers[program.buffer_count++] = (struct pvr_pds_buffer){
++         .type = PVR_BUFFER_TYPE_SPILL_INFO,
++         .size_in_dwords = data->common.spill_info.count,
++         .destination = data->common.spill_info.start,
++      };
++   }
++
+    pds_info->entries_size_in_bytes = const_entries_size_in_bytes;
+ 
+    pvr_pds_generate_descriptor_upload_program(&program, NULL, pds_info);
+diff --git a/src/imagination/vulkan/pvr_bo.c b/src/imagination/vulkan/pvr_bo.c
+index 629c4f81..ad84a607 100644
+--- a/src/imagination/vulkan/pvr_bo.c
++++ b/src/imagination/vulkan/pvr_bo.c
+@@ -526,7 +526,8 @@ void pvr_bo_suballocator_init(struct pvr_suballocator *allocator,
+ void pvr_bo_suballocator_fini(struct pvr_suballocator *allocator)
+ {
+    pvr_bo_free(allocator->device, allocator->bo);
+-   pvr_bo_free(allocator->device, allocator->bo_cached);
++   for (uint32_t i = 0; i < allocator->bo_cached_count; i++)
++      pvr_bo_free(allocator->device, allocator->bo_cached[i]);
+ 
+    simple_mtx_destroy(&allocator->mtx);
+ }
+@@ -610,15 +611,15 @@ VkResult pvr_bo_suballoc(struct pvr_suballocator *allocator,
+ 
+    alloc_size = MAX2(aligned_size, ALIGN_POT(allocator->default_size, align));
+ 
+-   if (allocator->bo_cached) {
+-      struct pvr_winsys_bo *bo_cached = allocator->bo_cached->bo;
++   /* All cached buffers have at least the default size. */
++   if (allocator->bo_cached_count) {
++      struct pvr_bo *bo_cached =
++         allocator->bo_cached[allocator->bo_cached_count - 1];
+ 
+-      if (alloc_size <= bo_cached->size)
+-         allocator->bo = allocator->bo_cached;
+-      else
+-         pvr_bo_free(allocator->device, allocator->bo_cached);
+-
+-      allocator->bo_cached = NULL;
++      if (alloc_size <= bo_cached->bo->size) {
++         allocator->bo = bo_cached;
++         allocator->bo_cached_count--;
++      }
+    }
+ 
+    if (!allocator->bo) {
+@@ -664,18 +665,22 @@ void pvr_bo_suballoc_free(struct pvr_suballoc_bo *suballoc_bo)
+    if (!suballoc_bo)
+       return;
+ 
+-   simple_mtx_lock(&suballoc_bo->allocator->mtx);
++   struct pvr_suballocator *const allocator = suballoc_bo->allocator;
+ 
++   simple_mtx_lock(&allocator->mtx);
++
++   /* Bigger buffers were made for a single big allocation, don't keep them. */
+    if (p_atomic_read(&suballoc_bo->bo->ref_count) == 1 &&
+-       !suballoc_bo->allocator->bo_cached) {
+-      suballoc_bo->allocator->bo_cached = suballoc_bo->bo;
++       allocator->bo_cached_count < ARRAY_SIZE(allocator->bo_cached) &&
++       suballoc_bo->bo->bo->size <= 2 * allocator->default_size) {
++      allocator->bo_cached[allocator->bo_cached_count++] = suballoc_bo->bo;
+    } else {
+-      pvr_bo_free(suballoc_bo->allocator->device, suballoc_bo->bo);
++      pvr_bo_free(allocator->device, suballoc_bo->bo);
+    }
+ 
+-   simple_mtx_unlock(&suballoc_bo->allocator->mtx);
++   simple_mtx_unlock(&allocator->mtx);
+ 
+-   vk_free(&suballoc_bo->allocator->device->vk.alloc, suballoc_bo);
++   vk_free(&allocator->device->vk.alloc, suballoc_bo);
+ }
+ 
+ /**
+diff --git a/src/imagination/vulkan/pvr_bo.h b/src/imagination/vulkan/pvr_bo.h
+index bf9c22a5..8273ca59 100644
+--- a/src/imagination/vulkan/pvr_bo.h
++++ b/src/imagination/vulkan/pvr_bo.h
+@@ -59,6 +59,9 @@ struct pvr_bo {
+    uint32_t ref_count;
+ };
+ 
++/* Free buffers a sub-allocator keeps, for 2 MiB with the default size. */
++#define PVR_SUBALLOCATOR_MAX_CACHED_BOS 16
++
+ struct pvr_suballocator {
+    /* Pointer to the pvr_device this allocator is associated with */
+    struct pvr_device *device;
+@@ -72,8 +75,11 @@ struct pvr_suballocator {
+ 
+    /* Current buffer object where sub-allocations are made from */
+    struct pvr_bo *bo;
+-   /* Previous buffer that can be used when a new buffer object is needed */
+-   struct pvr_bo *bo_cached;
++   /* Previous buffers that can be used when a new buffer object is needed.
++    * Creating one takes several system calls, and command buffers need many.
++    */
++   struct pvr_bo *bo_cached[PVR_SUBALLOCATOR_MAX_CACHED_BOS];
++   uint32_t bo_cached_count;
+    /* Track from where to start the next sub-allocation */
+    uint32_t next_offset;
+ };
+-- 
+2.53.0
+

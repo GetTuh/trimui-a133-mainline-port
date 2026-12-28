@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0032`, `patches/linux/0101` to `0107`.
+Patches: `patches/mesa/0011` to `0034`, `patches/linux/0101` to `0107`.
 
 ## Done
 
@@ -163,6 +163,33 @@ Patches: `patches/mesa/0011` to `0032`, `patches/linux/0101` to `0107`.
   evaluated once, and F16SOP clamps for both channels if one of them is in range anyway. cel 37 -> 34 main groups,
   354 -> 372 fps. New test shader `tools/gpu/cmpzero.frag`. It and `minmax` caught two compiler aborts in the first
   versions, both fixed. With `pvr_link_coords=false`: 78/78 fragment, 16 mesh, 60/60 blend images identical, suite passes.
+
+### CPU cost of a draw and of a render pass (Mesa 0033, 0034, 2026-12-28)
+
+vkmark has few draws per frame, so it never showed this. `tools/gpu/vkrec.c` measures the CPU time to record and submit
+1000 draws with one kind of state change each (one run, CPU fixed at 1.32 GHz, 56-70 C):
+
+| us of CPU per draw | before | now |
+|---|---|---|
+| draw only | 0.86 | 0.44 |
+| other vertex buffer | 1.96 | 1.08 |
+| push constants | 64.2 | 6.4 |
+| dynamic uniform offset | 62.6 | 5.4 |
+| other texture set | 62.6 | 5.4 |
+| other pipeline | 67.4 | 7.6 |
+| mix as in a game | 68.2 | 8.2 |
+| one render pass per draw | 175.6 | 20.7 |
+| ending and freeing 1000 draws of the mix | 29607 | 2574 |
+
+- **Spill memory** (0033): each upload of descriptors or push constants allocated spill memory for all instances of the GPU,
+  16 KiB, also for shaders that don't spill. Every 8 draws that was a new buffer from the kernel. Now only if the shader spills.
+  The allocator also keeps 16 free buffers instead of one.
+- **Control streams** (0034): each render pass created and freed its own 4 KiB buffer (5 system calls). Now up to 64 are kept.
+- In a real game ("Sparta", first fight, about 790 draws and 15 passes a frame): **21.9 -> 28.8 fps**, its render thread
+  63 -> 27 ms a frame, the GPU 66 -> 91% busy. Its log on stock says 28 to 31. One run each; the old driver's run was also
+  hotter (79-82 C, CPU at 1.6 to 1.8 GHz) than the new one's (74 C, 1.8 GHz).
+- Checked (`tools/gpu/verify.sh`): check.sh passes, 156/156 shader images, 60/60 blends and all mesh images identical, and four
+  shaders that really spill (`spill.frag` with 56 to 64 values) give the same images.
 
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
@@ -298,10 +325,12 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 
 ## To check next
 
-- [ ] **CPU time of the driver in a real game** (2026-12-28, "Sparta", a recompiled PSP game with its own Vulkan renderer, first
-      fight, `os/sparta-run.sh`): 21.6 fps in sway at 82 °C and 1.7 GHz, its log on stock says 28 to 31 (other conditions: direct
-      to the panel, cooler). Its render thread is at 87% of a core (66 ms a frame including waits, stock 37 to 47), the GPU at 73%.
-      So look at the cost of recording first: 15 passes, 800 draws, 5 copies a frame. The game was written and tuned for stock.
+- [x] CPU time of the driver in a real game: see "CPU cost of a draw and of a render pass". That game is limited by the GPU now.
+- [ ] **A shader that needs far more registers than there are takes minutes to compile** (old and new driver): one value is
+      spilled at a time and the whole allocation is redone after each. `spill.frag` with 64 vec4 takes 17 s, with 68 more than 25 s.
+      Spill several values per round. `PCO_DEBUG=ra_force_spill` never ends, so it's no use as a test.
+- [ ] Small constant uploads per draw (sample locations, blend constants, front face, dynamic buffers): each is an allocation of
+      its own. Submitting 50 passes takes 2.8 ms.
 - [ ] `VK_EXT_attachment_feedback_loop_layout` (written, `vkfbloop` passes in 4 of 4 cases, including barriers inside of a pass):
       copies 13 -> 5 a frame in that game, frame rate unchanged. Full image comparison not done yet, not installed.
 - [ ] Timestamp queries: the driver reports none (`timestampValidBits = 0`), games can't measure the GPU.
