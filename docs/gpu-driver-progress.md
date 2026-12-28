@@ -15,29 +15,33 @@ correctness suite passes.
 | texture | 2.51 | **2.50** | 2.54 |
 | texture, blended over a background | 6.00 | 2.78 | 2.63 |
 
-| vkmark, 1280x720 headless, fps | open, start | open, now | stock | now vs stock |
+| 1280x720 headless, fps really drawn | open, start | open, now | stock | now vs stock |
 |---|---|---|---|---|
-| clear | 606 | 1023 | 1066 | 96% |
-| vertex | 391 | 637 | 663 | 96% |
-| texture |  | 621 | 640 | 97% |
-| texture anisotropy=16 | 373 | 590 | 633 | 93% |
-| shading gouraud |  | 495 | 523 | 95% |
-| shading blinn-phong-inf |  | 496 | 518 | 96% |
-| shading phong | 126 | 402 | 422 | 95% |
-| shading cel |  | 383 | 386 | 99% |
-| effect2d edge |  | 340 | 329 | 103% |
-| effect2d blur | 47 | 118 | 121 | 98% |
-| desktop | 216 | 358 | 376 | 95% |
-| cube |  | 844 | 874 | 97% |
-| **total score** | **267** | **534** | **554** | **96%** |
+| clear | 606 | 1023 | 1058 | 97% |
+| vertex | 391 | 631 | 644 | 98% |
+| texture |  | 623 | 624 | 100% |
+| texture anisotropy=16 | 373 | 593 | 619 | 96% |
+| shading gouraud |  | 498 | 504 | 99% |
+| shading blinn-phong-inf |  | 497 | 499 | 100% |
+| shading phong | 126 | 403 | 403 | 100% |
+| shading cel |  | 383 | 367 | 104% |
+| effect2d edge |  | 339 | 311 | 109% |
+| effect2d blur | 47 | 118 | 104 | 113% |
+| desktop | 216 | 358 | 355 | 101% |
+| cube |  | 844 | 861 | 98% |
+| average of the 13 runs | | 534 | 538 | 99% |
+| vkmark's own score | 267 | 533 | 553 | 96% |
 
-**Stock is only beaten in edge.** cel is within 1%, blur within 3%, everything else is behind. "Now" is one full run of vkmark's
-default list (13 runs with `vertex` twice, 10 s each, 64 -> 84 C) with Mesa 0029, Linux 0105 and `cpufreq.sh`.
+**Faster than stock: edge, blur, cel, desktop. Equal: phong, texture. Behind: clear, anisotropy=16, vertex, cube, gouraud,
+blinn-phong-inf.** One full run each of vkmark's default list (10 s per scene, `vertex` twice) with `tools/gpu/fpsreal.sh`,
+same console: ours with Mesa 0029, Linux 0107 and a fan (60 -> 79 C), stock without a fan (64 -> 79 C, NextUI). vkmark's
+own score counts frames that stock hasn't drawn yet, see "Stock measured again". The scenes rotate, so only compare runs
+of the same length.
 Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. Stock is one full run on another unit. About 1-2% of the gain in
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0105`.
+Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
 
 ## Done
 
@@ -181,15 +185,19 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0105`.
 | clear | 1058 | 1058 |
 | score | 553 | - |
 
-  Short runs exaggerate it more (vertex 1 s: 823). To do: measure ours with the same helper before comparing.
+  Short runs exaggerate it more (vertex 1 s: 823). Ours has 3-33 ms left, so our counted fps are right.
 - Memory controller timings are the same as ours by calculation, except write-to-read (stock 18, ours 19 cycles) and tRFC
   (stock 280 ns, ours 180 ns). GPU 702 MHz, MBUS 528 MHz as ours. So memory timings don't explain the gap.
 - **CPU voltage:** stock sets it with a regulator at I2C 0x41 (`tcs4838`, SYR827 compatible), and `dcdc1` stays at 0.94 V.
-  Our device tree scales `dcdc1`, so our CPU voltage probably never changes. Prepared in the device tree, not tested yet.
+  Our device tree scaled `dcdc1`, so our CPU stayed at the boot loader's 1.00 V even at 1464 MHz. Fixed in Linux 0106,
+  checked by reading the regulator's register at every speed.
 - **CPU speed:** stock's kernel goes up to 2000 MHz (table `c0`: 1416 MHz 1.02 V, 1608 1.10, 1800 1.18, 2000 1.25), stock's
-  `preload.sh` allows all of it with `ondemand`, NextUI limits it to 1800 MHz. We stop at 1464 MHz.
-- **Anisotropic filtering:** stock draws the same image for 2x, 4x, 8x and 16x (`tools/gpu/aniso.frag`). To do: compare with
-  our images to see which level that is.
+  `preload.sh` allows all of it with `ondemand`, NextUI limits it to 1800 MHz. Ours goes up to 2000 MHz since Linux 0107, with
+  the voltages of `c0` (`tools/cpustress.sh`: no errors on 4 cores up to 1800 MHz as far as the 80 C limit allows, and on one
+  core at 2000). It gains 0-1.5% in the light scenes.
+- **Anisotropic filtering:** stock draws the same image for 2x, 4x, 8x and 16x (`tools/gpu/aniso.frag`). It is our 2x
+  (and 4x) image within 1/255, so stock doesn't do real 16x. Ours does, at 5 times the cost in this extreme test. In vkmark's
+  scene 2x and 16x cost us nearly the same: turning it on at all costs 5%, on stock 1%. Not explained yet.
 
 ## Findings
 

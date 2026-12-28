@@ -1,0 +1,87 @@
+From 0239ba581a916d231eb77b16a411bd4a3d527ee4 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 11:19:26 +0000
+Subject: [PATCH 107/107] arm64: dts: allwinner: a133: trimui-smartpro: Run the
+ CPU at up to 2 GHz
+
+Use the voltages of the vendor's table "c0", which its kernel selects on
+the tested console. They are lower than mainline's at the same speeds, so
+the CPU also stays cooler.
+
+Tested by hashing on all cores up to 1800 MHz and on one core at 2000 MHz.
+Under full load on all cores the thermal limit keeps it at about 1600 MHz.
+
+Assisted-by: Claude Opus 5.6
+---
+ .../allwinner/sun50i-a133-trimui-smartpro.dts | 34 ++++++++++++++++---
+ 1 file changed, 29 insertions(+), 5 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+index 9618d465d..fa2ba38e9 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+@@ -227,32 +227,56 @@ &cpu0 {
+ 	cpu-supply = <&reg_vdd_cpu>;
+ };
+ 
+-/* The CPU regulator has 12.5 mV steps: round the voltages up to the next one. */
++/*
++ * Rounded up to the 12.5 mV steps of the CPU regulator. speed0 follows the
++ * vendor's table "c0", which its kernel selects on the tested console (speed
++ * bin 0b0001). Mainline also uses speed0 for all bins it doesn't know: slower
++ * chips could need the higher voltages of sun50i-a100-cpu-opp.dtsi.
++ */
+ &cpu_opp_table {
+ 	opp-816000000 {
+-		opp-microvolt-speed0 = <950000>;
++		opp-microvolt-speed0 = <900000>;
+ 	};
+ 
+ 	opp-1080000000 {
+-		opp-microvolt-speed0 = <1025000>;
++		opp-microvolt-speed0 = <937500>;
+ 		opp-microvolt-speed1 = <987500>;
+ 	};
+ 
+ 	opp-1200000000 {
++		opp-microvolt-speed0 = <937500>;
+ 		opp-microvolt-speed1 = <1025000>;
+ 	};
+ 
+ 	opp-1320000000 {
+-		opp-microvolt-speed0 = <1162500>;
++		opp-microvolt-speed0 = <1025000>;
+ 		opp-microvolt-speed1 = <1062500>;
+ 		opp-microvolt-speed2 = <1037500>;
+ 	};
+ 
+ 	opp-1464000000 {
+-		opp-microvolt-speed0 = <1187500>;
++		opp-microvolt-speed0 = <1100000>;
+ 		opp-microvolt-speed1 = <1187500>;
+ 		opp-microvolt-speed2 = <1137500>;
+ 	};
++
++	opp-1608000000 {
++		clock-latency-ns = <244144>;
++		opp-hz = /bits/ 64 <1608000000>;
++		opp-microvolt-speed0 = <1100000>;
++	};
++
++	opp-1800000000 {
++		clock-latency-ns = <244144>;
++		opp-hz = /bits/ 64 <1800000000>;
++		opp-microvolt-speed0 = <1187500>;
++	};
++
++	opp-2000000000 {
++		clock-latency-ns = <244144>;
++		opp-hz = /bits/ 64 <2000000000>;
++		opp-microvolt-speed0 = <1250000>;
++	};
+ };
+ 
+ &de {
+-- 
+2.53.0
+
