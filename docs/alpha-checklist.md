@@ -57,6 +57,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   - [x] scripted: PS1 (free 240p Test Suite, without a BIOS)
   - [x] scripted: N64 (two small free demos). Didn't start before: Knulli's default core isn't in our image. A game built with the new
     libdragon toolkit stays black, because the emulator core doesn't know its boot code
+  - [x] all of the above again on the finished image (`a133-m3`, fresh writable layer), 2026-12-28
   - [ ] Dreamcast: the emulator starts now (same wrong default core before), but the free game needs a real BIOS. Needs a game from the user
 - [x] RetroArch's menu (Menu + B) and quit (Menu + Start), scripted. [ ] By hand
 - [x] The menu shows the battery level (reported by the user as missing; it didn't know the name `axp20x-battery`). [x] It updates while running (once a minute)
