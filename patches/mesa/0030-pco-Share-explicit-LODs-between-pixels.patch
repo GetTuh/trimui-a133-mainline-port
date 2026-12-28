@@ -1,0 +1,435 @@
+From 0043f2ff236a30ba95091b5483b57d53b32f0e1c Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 12:05:43 +0000
+Subject: [PATCH] pco: Share explicit LODs between pixels
+
+A LOD in the sample data makes the texture unit handle every pixel on its
+own. If the LOD is a constant or comes from a pushed uniform, pass it in the
+shared LOD source of SMP instead. The hardware only takes it from shared
+registers: temps give wrong levels and constant registers read as zero.
+
+These registers are allocated first, so that they can always be addressed
+directly.
+
+GE8300, one 1280x720 layer: textureLod 3.86 -> 1.51 ms, texelFetch
+3.89 -> 2.72 ms, textureGather 10.6 -> 2.5 ms (7 levels).
+
+Assisted-by: Claude Opus 5.6
+---
+ src/compiler/nir/nir_intrinsics.py         | 17 ++---
+ src/imagination/pco/pco.h                  |  3 +
+ src/imagination/pco/pco_const_imms.c       | 57 ++++++++++++----
+ src/imagination/pco/pco_data.h             |  2 +
+ src/imagination/pco/pco_internal.h         |  2 +
+ src/imagination/pco/pco_nir_tex.c          | 79 +++++++++++++++++++---
+ src/imagination/pco/pco_trans_nir.c        | 22 ++++++
+ src/imagination/vulkan/pvr_arch_pipeline.c | 24 +++++--
+ 8 files changed, 171 insertions(+), 35 deletions(-)
+
+diff --git a/src/compiler/nir/nir_intrinsics.py b/src/compiler/nir/nir_intrinsics.py
+index 002a3d85..cbc9f8d1 100644
+--- a/src/compiler/nir/nir_intrinsics.py
++++ b/src/compiler/nir/nir_intrinsics.py
+@@ -3221,24 +3221,25 @@ intrinsic("load_smp_meta_pco", src_comp=[1], dest_comp=0, indices=[DESC_SET, BIN
+ 
+ index("uint16_t", "smp_flags_pco")
+ 
+-# smp_pco(data, tex_state, smp_state)
++# smp_pco(data, tex_state, smp_state, shared_lod)
+ # Performs a standard sampling operation with the given data and state words.
++# shared_lod is the LOD bias or replacement for all pixels, unless the flags ask for one per pixel in the data.
+ # Outputs between 1-4 comps.
+-intrinsic("smp_pco", src_comp=[16, 4, 4], dest_comp=0, indices=[SMP_FLAGS_PCO, RANGE, ACCESS], bit_sizes=[32])
++intrinsic("smp_pco", src_comp=[16, 4, 4, 1], dest_comp=0, indices=[SMP_FLAGS_PCO, RANGE, ACCESS], bit_sizes=[32])
+ 
+-# smp_coeffs_pco(data, tex_state, smp_state)
++# smp_coeffs_pco(data, tex_state, smp_state, shared_lod)
+ # Returns the calculated sampling coefficients for the given data and state words.
+ # Actually outputs 7/14 components, but NIR doesn't support those for num_components, so fake it as 16 for now.
+-intrinsic("smp_coeffs_pco", src_comp=[16, 4, 4], dest_comp=16, indices=[SMP_FLAGS_PCO, RANGE, ACCESS], bit_sizes=[32])
++intrinsic("smp_coeffs_pco", src_comp=[16, 4, 4, 1], dest_comp=16, indices=[SMP_FLAGS_PCO, RANGE, ACCESS], bit_sizes=[32])
+ 
+-# smp_raw_pco(data, tex_state, smp_state)
++# smp_raw_pco(data, tex_state, smp_state, shared_lod)
+ # Returns the raw sampling data for the given data and state words.
+ # Actually outputs 4/8/12/16 components, but NIR doesn't support num_components == 12, so fake it as 8 for now.
+-intrinsic("smp_raw_pco", src_comp=[16, 4, 4], dest_comp=16, indices=[SMP_FLAGS_PCO, RANGE, ENABLED_CHANNELS, ACCESS], bit_sizes=[32])
++intrinsic("smp_raw_pco", src_comp=[16, 4, 4, 1], dest_comp=16, indices=[SMP_FLAGS_PCO, RANGE, ENABLED_CHANNELS, ACCESS], bit_sizes=[32])
+ 
+-# smp_write_pco(data, tex_state, smp_state)
++# smp_write_pco(data, tex_state, smp_state, shared_lod)
+ # Performs a sample write for the given data and state words.
+-intrinsic("smp_write_pco", src_comp=[16, 4, 4], indices=[SMP_FLAGS_PCO, RANGE, ACCESS], bit_sizes=[32])
++intrinsic("smp_write_pco", src_comp=[16, 4, 4, 1], indices=[SMP_FLAGS_PCO, RANGE, ACCESS], bit_sizes=[32])
+ 
+ # alphatst_pco(data, comparator, comparison op)
+ # Performs an alpha test on the given parameters, returning float 0/1 depending on the comparison result.
+diff --git a/src/imagination/pco/pco.h b/src/imagination/pco/pco.h
+index 20bea839..c0c25888 100644
+--- a/src/imagination/pco/pco.h
++++ b/src/imagination/pco/pco.h
+@@ -66,6 +66,9 @@ void pco_print_binary(pco_shader *shader, FILE *fp, const char *when);
+ #include "compiler/nir/nir_builder.h"
+ 
+ typedef struct _pco_smp_params {
++   /** Optional, allows using a LOD that is shared by all pixels. */
++   struct _pco_common_data *common;
++
+    nir_def *tex_state;
+    nir_def *smp_state;
+ 
+diff --git a/src/imagination/pco/pco_const_imms.c b/src/imagination/pco/pco_const_imms.c
+index f2c069d1..bb4ad387 100644
+--- a/src/imagination/pco/pco_const_imms.c
++++ b/src/imagination/pco/pco_const_imms.c
+@@ -163,17 +163,46 @@ inline static const struct const_reg_def *constreg_lookup(uint32_t imm)
+                   constreg_cmp);
+ }
+ 
++/**
++ * \brief Adds an immediate that has to be in a shared register.
++ *
++ * Has to be called before shareds are allocated. The immediates are then put in
++ * the first shareds, so that they can be addressed directly.
++ *
++ * \param[in,out] common Shader data.
++ * \param[in] imm The immediate.
++ * \return False if it can't be added.
++ */
++bool pco_reserve_imm_shared(pco_common_data *common, uint32_t imm)
++{
++   pco_range *range = &common->imm_consts;
++
++   if (!common->can_push_imms || PCO_DEBUG(NO_IMM_PUSH))
++      return false;
++
++   for (unsigned i = 0; i < range->count; ++i) {
++      if (common->imm_data[i] == imm)
++         return true;
++   }
++
++   if (range->count == PCO_MAX_IMM_CONSTS)
++      return false;
++
++   common->imm_data[range->count++] = imm;
++   common->imms_reserved = true;
++   return true;
++}
++
+ /**
+  * \brief Gets a shared register that is loaded with an immediate.
+  *
+- * \param[in,out] shader PCO shader.
++ * \param[in,out] common Shader data.
+  * \param[in] imm The immediate.
+- * \param[out] reg The shared register.
++ * \param[out] reg The index of the shared register.
+  * \return False if there is none.
+  */
+-static bool get_imm_shared(pco_shader *shader, uint32_t imm, pco_ref *reg)
++bool pco_get_imm_shared(pco_common_data *common, uint32_t imm, unsigned *reg)
+ {
+-   pco_common_data *common = &shader->data.common;
+    pco_range *range = &common->imm_consts;
+    unsigned i;
+ 
+@@ -187,7 +216,8 @@ static bool get_imm_shared(pco_shader *shader, uint32_t imm, pco_ref *reg)
+ 
+    if (i == range->count) {
+       if (range->count == PCO_MAX_IMM_CONSTS ||
+-          common->shareds >= PCO_MAX_IMM_CONST_SHAREDS) {
++          (!common->imms_reserved &&
++           common->shareds >= PCO_MAX_IMM_CONST_SHAREDS)) {
+          return false;
+       }
+ 
+@@ -195,10 +225,11 @@ static bool get_imm_shared(pco_shader *shader, uint32_t imm, pco_ref *reg)
+          range->start = common->shareds;
+ 
+       common->imm_data[range->count++] = imm;
+-      ++common->shareds;
++      if (!common->imms_reserved)
++         ++common->shareds;
+    }
+ 
+-   *reg = pco_ref_hwreg(range->start + i, PCO_REG_CLASS_SHARED);
++   *reg = range->start + i;
+    return true;
+ }
+ 
+@@ -221,13 +252,15 @@ bool pco_const_imms(pco_shader *shader)
+             constreg_lookup(pco_ref_get_imm(instr->src[0]));
+ 
+          if (!const_reg_def) {
+-            pco_ref shared;
+-            if (get_imm_shared(shader,
+-                               pco_ref_get_imm(instr->src[0]),
+-                               &shared)) {
++            unsigned shared;
++            if (pco_get_imm_shared(&shader->data.common,
++                                   pco_ref_get_imm(instr->src[0]),
++                                   &shared)) {
+                pco_builder b =
+                   pco_builder_create(func, pco_cursor_before_instr(instr));
+-               pco_mov(&b, instr->dest[0], shared);
++               pco_mov(&b,
++                       instr->dest[0],
++                       pco_ref_hwreg(shared, PCO_REG_CLASS_SHARED));
+                pco_instr_delete(instr);
+                progress = true;
+             }
+diff --git a/src/imagination/pco/pco_data.h b/src/imagination/pco/pco_data.h
+index 42437513..2f33714e 100644
+--- a/src/imagination/pco/pco_data.h
++++ b/src/imagination/pco/pco_data.h
+@@ -221,6 +221,7 @@ typedef struct _pco_ubo_push_range {
+ /** Uniform buffer data that is loaded into shareds once per draw. */
+ typedef struct _pco_ubo_push_data {
+    pco_range range; /** Shareds range. */
++   bool alloc_first; /** Used as a LOD, which needs low registers. */
+ 
+    unsigned range_count;
+    pco_ubo_push_range ranges[PCO_MAX_UBO_PUSH_RANGES];
+@@ -248,6 +249,7 @@ typedef struct _pco_common_data {
+ 
+    /** Immediates that are loaded into shareds once per draw. */
+    bool can_push_imms;
++   bool imms_reserved; /** PCO_MAX_IMM_CONSTS shareds are set aside. */
+    pco_range imm_consts;
+    uint32_t imm_data[PCO_MAX_IMM_CONSTS];
+ 
+diff --git a/src/imagination/pco/pco_internal.h b/src/imagination/pco/pco_internal.h
+index 8152d158..6f6273d3 100644
+--- a/src/imagination/pco/pco_internal.h
++++ b/src/imagination/pco/pco_internal.h
+@@ -1813,6 +1813,8 @@ static_assert(sizeof(pco_smp_flags) == sizeof(uint16_t),
+ 
+ /* PCO IR passes. */
+ bool pco_const_imms(pco_shader *shader);
++bool pco_reserve_imm_shared(pco_common_data *common, uint32_t imm);
++bool pco_get_imm_shared(pco_common_data *common, uint32_t imm, unsigned *reg);
+ bool pco_bool(pco_shader *shader);
+ bool pco_cf(pco_shader *shader);
+ bool pco_dce(pco_shader *shader);
+diff --git a/src/imagination/pco/pco_nir_tex.c b/src/imagination/pco/pco_nir_tex.c
+index c000fcde..5de412fb 100644
+--- a/src/imagination/pco/pco_nir_tex.c
++++ b/src/imagination/pco/pco_nir_tex.c
+@@ -227,6 +227,52 @@ static inline bool tex_src_is_float(nir_tex_instr *tex,
+    return nir_tex_instr_src_type(tex, src_idx) == nir_type_float;
+ }
+ 
++/**
++ * \brief Tries to get a LOD that can be shared by all pixels.
++ *
++ * The hardware only takes it from shared registers. Temps don't work and
++ * constant registers read as zero.
++ *
++ * \param[in,out] b NIR builder.
++ * \param[in,out] common Shader data, or NULL.
++ * \param[in] lod The LOD.
++ * \return The LOD as a constant or a load_preamble, or NULL.
++ */
++static nir_def *
++get_shared_lod(nir_builder *b, pco_common_data *common, nir_def *lod)
++{
++   nir_scalar scalar = nir_scalar_chase_movs(nir_get_scalar(lod, 0));
++
++   if (nir_scalar_is_intrinsic(scalar) &&
++       nir_scalar_intrinsic_op(scalar) == nir_intrinsic_load_preamble) {
++      unsigned reg =
++         nir_intrinsic_base(nir_def_as_intrinsic(scalar.def)) + scalar.comp;
++
++      if (reg > ROGUE_MAX_REG_OFFSET)
++         return NULL;
++
++      if (common)
++         common->ubo_push.alloc_first = true;
++
++      return nir_load_preamble(b, 1, 32, .base = reg);
++   }
++
++   bool int_lod = nir_scalar_is_alu(scalar) &&
++                  nir_scalar_alu_op(scalar) == nir_op_i2f32;
++   if (int_lod)
++      scalar = nir_scalar_chase_alu_src(scalar, 0);
++
++   if (!nir_scalar_is_const(scalar))
++      return NULL;
++
++   uint32_t imm = int_lod ? fui((float)nir_scalar_as_int(scalar))
++                          : nir_scalar_as_uint(scalar);
++   if (imm && (!common || !pco_reserve_imm_shared(common, imm)))
++      return NULL;
++
++   return nir_imm_int(b, imm);
++}
++
+ nir_intrinsic_instr *pco_emit_nir_smp(nir_builder *b, pco_smp_params *params)
+ {
+    nir_def *comps[NIR_MAX_VEC_COMPONENTS];
+@@ -255,22 +301,28 @@ nir_intrinsic_instr *pco_emit_nir_smp(nir_builder *b, pco_smp_params *params)
+       smp_flags.array = true;
+    }
+ 
+-   /* Emit LOD (if present). */
++   /* Emit LOD (if present). A LOD per pixel makes sampling several times slower,
++    * so use the shared LOD if it's the same for all pixels.
++    */
++   nir_def *shared_lod = nir_undef(b, 1, 32);
+    bool lod_present = false;
+    assert(!!params->lod_ddx == !!params->lod_ddy);
+    assert((!!params->lod_bias + !!params->lod_replace + !!params->lod_ddx) < 2);
+-   if (params->lod_bias) {
+-      lod_present = true;
+-      comps[count++] = params->lod_bias;
+-
+-      smp_flags.pplod = true;
+-      smp_flags.lod_mode = PCO_LOD_MODE_BIAS;
+-   } else if (params->lod_replace) {
++   if (params->lod_bias || params->lod_replace) {
++      nir_def *lod = params->lod_bias ? params->lod_bias : params->lod_replace;
+       lod_present = true;
+-      comps[count++] = params->lod_replace;
+ 
+-      smp_flags.pplod = true;
+-      smp_flags.lod_mode = PCO_LOD_MODE_REPLACE;
++      /* Overriding the address needs a LOD per pixel. */
++      nir_def *shared = params->addr_lo ? NULL
++                                        : get_shared_lod(b, params->common, lod);
++      smp_flags.pplod = !shared;
++      smp_flags.lod_mode = params->lod_bias ? PCO_LOD_MODE_BIAS
++                                            : PCO_LOD_MODE_REPLACE;
++
++      if (smp_flags.pplod)
++         comps[count++] = lod;
++      else
++         shared_lod = shared;
+    } else if (params->lod_ddx) {
+       lod_present = true;
+ 
+@@ -362,6 +414,7 @@ nir_intrinsic_instr *pco_emit_nir_smp(nir_builder *b, pco_smp_params *params)
+                                         smp_data,
+                                         params->tex_state,
+                                         params->smp_state,
++                                        shared_lod,
+                                         .smp_flags_pco = smp_flags._,
+                                         .range = count);
+ 
+@@ -377,6 +430,7 @@ nir_intrinsic_instr *pco_emit_nir_smp(nir_builder *b, pco_smp_params *params)
+                                      smp_data,
+                                      params->tex_state,
+                                      params->smp_state,
++                                     shared_lod,
+                                      .smp_flags_pco = smp_flags._,
+                                      .range = count,
+                                      .enabled_channels = params->sample_components);
+@@ -393,6 +447,7 @@ nir_intrinsic_instr *pco_emit_nir_smp(nir_builder *b, pco_smp_params *params)
+                                smp_data,
+                                params->tex_state,
+                                params->smp_state,
++                               shared_lod,
+                                .smp_flags_pco = smp_flags._,
+                                .range = count);
+    }
+@@ -409,6 +464,7 @@ nir_intrinsic_instr *pco_emit_nir_smp(nir_builder *b, pco_smp_params *params)
+                               smp_data,
+                               params->tex_state,
+                               params->smp_state,
++                              shared_lod,
+                               .smp_flags_pco = smp_flags._,
+                               .range = count);
+ 
+@@ -477,6 +533,7 @@ static bool lower_tex(nir_builder *b, nir_tex_instr *tex, void *cb_data)
+    BITSET_DECLARE(tex_src_set, nir_num_tex_src_types) = { 0 };
+    nir_def *tex_srcs[nir_num_tex_src_types];
+    pco_smp_params params = {
++      .common = &data->common,
+       .dest_type = tex->dest_type,
+       .sampler_dim = tex->sampler_dim,
+    };
+diff --git a/src/imagination/pco/pco_trans_nir.c b/src/imagination/pco/pco_trans_nir.c
+index 3d41adfc..0de2d26e 100644
+--- a/src/imagination/pco/pco_trans_nir.c
++++ b/src/imagination/pco/pco_trans_nir.c
+@@ -2183,6 +2183,28 @@ static pco_instr *lower_smp(trans_ctx *tctx,
+    }
+ 
+    pco_ref shared_lod = pco_ref_null();
++   if (!smp_flags.pplod && (smp_flags.lod_mode == PCO_LOD_MODE_BIAS ||
++                            smp_flags.lod_mode == PCO_LOD_MODE_REPLACE)) {
++      if (nir_src_is_const(intr->src[3])) {
++         uint32_t imm = nir_src_as_uint(intr->src[3]);
++         shared_lod = pco_zero;
++
++         if (imm) {
++            unsigned reg = 0;
++            ASSERTED bool found =
++               pco_get_imm_shared(&tctx->shader->data.common, imm, &reg);
++            assert(found);
++            shared_lod = pco_ref_hwreg(reg, PCO_REG_CLASS_SHARED);
++         }
++      } else {
++         nir_intrinsic_instr *lod = nir_src_as_intrinsic(intr->src[3]);
++         assert(lod->intrinsic == nir_intrinsic_load_preamble);
++         shared_lod =
++            pco_ref_hwreg(tctx->shader->data.common.ubo_push.range.start +
++                             nir_intrinsic_base(lod),
++                          PCO_REG_CLASS_SHARED);
++      }
++   }
+ 
+    bool is_dyn = is_dynidx_tex_state || is_dynidx_smp_state;
+    assert(!is_dyn || (nir_tex_state->intrinsic != nir_intrinsic_load_preamble));
+diff --git a/src/imagination/vulkan/pvr_arch_pipeline.c b/src/imagination/vulkan/pvr_arch_pipeline.c
+index 6c3f85b3..d3e17fb9 100644
+--- a/src/imagination/vulkan/pvr_arch_pipeline.c
++++ b/src/imagination/vulkan/pvr_arch_pipeline.c
+@@ -2561,6 +2561,14 @@ static void pvr_init_descriptors(pco_data *data,
+    }
+ }
+ 
++static void pvr_alloc_ubo_push(pco_data *data)
++{
++   if (data->common.ubo_push.range.count > 0) {
++      data->common.ubo_push.range.start = data->common.shareds;
++      data->common.shareds += data->common.ubo_push.range.count;
++   }
++}
++
+ static void pvr_setup_descriptors(pco_data *data,
+                                   nir_shader *nir,
+                                   struct vk_pipeline_layout *layout)
+@@ -2690,10 +2698,8 @@ static void pvr_setup_descriptors(pco_data *data,
+       data->common.shareds += count;
+    }
+ 
+-   if (data->common.ubo_push.range.count > 0) {
+-      data->common.ubo_push.range.start = data->common.shareds;
+-      data->common.shareds += data->common.ubo_push.range.count;
+-   }
++   if (!data->common.ubo_push.alloc_first)
++      pvr_alloc_ubo_push(data);
+ 
+    if (data->common.uses.point_sampler) {
+       data->common.shareds = ALIGN_POT(data->common.shareds, 4);
+@@ -2829,6 +2835,16 @@ static void pvr_postprocess_shader_data(pco_data *data,
+ {
+    const VkGraphicsPipelineCreateInfo *pGraphicsCreateInfo = pCreateInfo;
+ 
++   /* LODs have to be in shareds that can be addressed directly. */
++   assert(!data->common.shareds);
++   if (data->common.imms_reserved) {
++      data->common.imm_consts.start = data->common.shareds;
++      data->common.shareds += PCO_MAX_IMM_CONSTS;
++   }
++
++   if (data->common.ubo_push.alloc_first)
++      pvr_alloc_ubo_push(data);
++
+    switch (nir->info.stage) {
+    case MESA_SHADER_VERTEX: {
+       pvr_alloc_vs_sysvals(data, nir);
+-- 
+2.53.0
+

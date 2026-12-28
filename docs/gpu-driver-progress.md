@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
+Patches: `patches/mesa/0011` to `0030`, `patches/linux/0101` to `0107`.
 
 ## Done
 
@@ -262,10 +262,38 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
   There must be another rule for texture reads.
 - Fewer system calls would not help: 100 extra ones per submission don't make cube or clear slower.
 
+## Where to continue (written 2026-12-28, before the work moved to the OS)
+
+What is known to limit each group of scenes, and the ideas that weren't tried yet, most promising first.
+
+1. **Texture reads with an explicit level: done for constants and plain uniforms** (Mesa 0030). A level per pixel (`pplod`)
+   makes a read 2.5 times slower. SMP has an input for one level for all pixels (`s3`). Rules found by testing: it only works
+   from a **shared register**; temps give wrong levels and constant registers read as 0. Without `pplod` and without `s3` the
+   level is silently ignored. ms per 1280x720 layer, before and after: `textureLod` 3.86 / 1.51, `texelFetch` 3.89 / 2.72,
+   `textureGather` with 7 levels 10.6 / 2.5. Test with `tools/gpu/lodcmp.sh`, also with `PCO_DEBUG=no_imm_push` and
+   `no_ubo_push`: a texture with a single level hides all of these mistakes.
+2. **`textureGrad`** 3.86 ms, stock 2.7. Gradients that are the same for all pixels could be turned into one level.
+   Constants for the gradients take 4 groups to copy into temps.
+3. **Levels computed from uniforms** (`v[4].x * 2.0 + 0.3`) still go per pixel. The calculation could run once per draw, which
+   would also help "math on uniforms only" below.
+4. **Anisotropic filtering:** the texture unit takes twice the samples as soon as a pixel is stretched at all (ratio 1.1 costs as
+   much as 3.0: 11.4 instead of 3.9 ms per layer). Stock pays the same in that test, but not in vkmark's texture scene.
+   Unknown why. An option that caps the level at 2x, as stock does, would gain about 1% there.
+5. **Idle time between jobs** (clear, vertex, cube, 0.02-0.03 ms per frame): the firmware needs 0.1-0.2 ms between pixel jobs.
+   `pvr_wait_for_prev_submits` in `pvr_arch_queue.c` submits extra null jobs and syncs, not measured yet. Stock runs an older
+   firmware (its 4.9 kernel driver 1.19), so part of this may not be reachable with the public one.
+6. **phong, blinn-phong-inf, gouraud:** every main group costs 0.164 ms per full-screen layer. Ideas: take the factor of a
+   normalisation out of dot products, order instructions by dependency distance when they tie, cheaper varyings (the first one
+   costs 0.23 ms per frame in the mesh scenes, each further component 0.04).
+7. **CPU:** the clock gains 0-1.5% between 1464 and 2000 MHz, so it's not worth more work for the benchmark.
+
+Rules for measuring: 10 s per scene (the scenes rotate, 2 s runs differ by 5%), one run at a time, note fan and temperature,
+compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
+
 ## To check next
 
 - [x] Uniform buffers in shared registers. [x] Tile buffer copies. [x] Fences. [x] F16 blending.
-- [ ] What still makes phong and blur slow.
+- [x] What still makes phong and blur slow: number of groups, see "Where to continue".
 - [ ] Texture results as 16-bit floats, so that they need no packing before blending.
 - [ ] Blend modes that still use the slow path: `DST_COLOR`+`ONE_MINUS_SRC_ALPHA`,
       `ONE_MINUS_DST_COLOR`, and partial colour write masks with blending.
@@ -281,6 +309,7 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
       without a power cycle), or fall back to the ER68576 sequence on this board.
 - [x] Full vkmark run with Mesa 0012 and Linux 0103/0104.
 - [x] Why a pixel job is 0.1 ms slower when others are queued (19, 23).
+- [ ] vkmark's plain `texture` scene uses 16x anisotropic filtering; `anisotropy=0` has to be given for the plain one.
 - [ ] Pixel merging with multisampling, fragment atomics and occlusion queries.
 - [ ] Math on uniforms only (light * material) once per draw instead of per pixel.
 - [ ] Hardware clear instead of a clear shader for render passes: a prototype gave +1-2%. Not kept: it is unclear
@@ -288,8 +317,8 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
 - [ ] 16-bit math where a shader allows it (`RelaxedPrecision`). Likely what stock does in blur (not
       checked), but vkmark's shaders don't ask for it, so it would not be correct to do it there.
 - [ ] edge with 8 temps instead of 13 (hard).
-- [ ] Which registers make texture reads slow.
-- [ ] Compare and select in one group (cel uses two in several places).
+- [ ] Which registers make texture reads slow (the bank rule for SMP is unknown).
+- [x] Compare and select in one group.
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
 
 - [ ] Per frame still missing to match stock, in really drawn frames: anisotropy=16 0.07 ms, clear and vertex 0.03, gouraud 0.02,
@@ -301,6 +330,11 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
       driver recovered. Repeating the load gave no new error. Cause unknown, also whether it happened at 696 MHz.
 
 ## Failed or dropped
+
+- Explicit levels, first tries: leaving out `pplod` only (level ignored), `s3` from any register (wrong for constants), `s3`
+  from temps (wrong), registers given out while lowering textures (a second constant overwrote a descriptor).
+- Check the free space on the card before comparing images (`cmpfs.sh` needs 570 MB for 2x156 images). When it was full, files
+  were cut short and results were wrong in both directions.
 
 - No effect on speed: huge pages for GPU memory, bypassing the system level cache for big buffers, image stride,
   `ISP_CTL` differences to stock. The DRAM arbiter (NSI) registers hold the values U-Boot sets.
@@ -333,6 +367,8 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
 - `tools/gpu/vkdep.c`: dependencies between submissions, fragment -> vertex.
 - The patched kernel driver as a module, without touching the boot kernel (only until the next reboot):
   `sh /root/gpudrv.sh dev /root/powervr_dev.ko` on the console, `sh /root/gpudrv.sh orig` to go back.
+- `tools/gpu/lodcmp.sh`, `vkfs mips=<n>`: explicit texture levels. `tools/gpu/aniso.frag`, `vkfs aniso=<n>`: anisotropic
+  filtering. `tools/cpustress.sh`: CPU stability at a fixed speed.
 - `tools/gpu/vklink.c` (`link.vert`, `link.frag`): uniforms that are only synchronised for the fragment shader.
 - `tools/gpu/blmax.sh`: largest difference of blended images. Comparison images need about 280 MB per driver in the
   chroot's `/tmp`: delete them, a full card makes tests fail with MISSING.

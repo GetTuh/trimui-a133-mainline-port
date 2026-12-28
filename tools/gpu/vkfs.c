@@ -5,6 +5,7 @@
 // Usage: vkfs frag=<file.spv> [vert=<file.spv>] [w=720] [h=1280] [reps=30] [draws=1] [blend=0..8] [under=0|1] [mask=15] [out=<raw rgba file>] [ref=<raw file>]
 // mesh=<cols>x<rows> draws an indexed grid instead of one triangle (vert= gets the vertex number of the grid).
 // aniso=<n> turns on anisotropic filtering.
+// mips=<n> gives the texture n levels of different brightness and trilinear filtering.
 // ref= compares every rendered frame with that file and reports the number of frames that differ.
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,11 +55,13 @@ static const char *arg(int argc, char **argv, const char *key, const char *def)
 	return def;
 }
 
+static uint32_t mips = 1;	/* of the next image */
+
 static VkImage mkimage(uint32_t W, uint32_t H, VkFormat f, VkImageTiling t, VkImageUsageFlags u,
 		       VkDeviceMemory *mem)
 {
 	VkImageCreateInfo ci = { .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
-		.imageType = VK_IMAGE_TYPE_2D, .format = f, .extent = { W, H, 1 }, .mipLevels = 1,
+		.imageType = VK_IMAGE_TYPE_2D, .format = f, .extent = { W, H, 1 }, .mipLevels = mips,
 		.arrayLayers = 1, .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = t, .usage = u,
 		.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED };
 	VkImage img;
@@ -125,9 +128,12 @@ int main(int argc, char **argv)
 
 	VkImage src = VK_NULL_HANDLE;
 	if (!src_none) {
+		mips = atoi(arg(argc, argv, "mips", "1"));
+		if (mips > 1) src_lin = 0;
 		src = mkimage(SW, SH, fmt, src_lin ? VK_IMAGE_TILING_LINEAR : VK_IMAGE_TILING_OPTIMAL,
 			      VK_IMAGE_USAGE_SAMPLED_BIT | (src_lin ? 0 : VK_IMAGE_USAGE_TRANSFER_DST_BIT), &smem);
 		ivci.image = src;
+		ivci.subresourceRange.levelCount = mips;
 		CHECK(vkCreateImageView(dev, &ivci, NULL, &srv));
 	}
 
@@ -153,6 +159,7 @@ int main(int argc, char **argv)
 		.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
 		.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
 		.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE };
+	if (mips > 1) { sci.maxLod = mips; sci.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR; }
 	float an = atof(arg(argc, argv, "aniso", "0"));
 	if (an > 0) { sci.anisotropyEnable = VK_TRUE; sci.maxAnisotropy = an; }
 	VkSampler smp;
@@ -292,7 +299,7 @@ int main(int argc, char **argv)
 	VkDeviceMemory sbmem;
 	CHECK(vkBeginCommandBuffer(cmds[0], &(VkCommandBufferBeginInfo){ .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO }));
 	if (!src_none) {
-		VkDeviceSize sz = (VkDeviceSize)SW * SH * 4;
+		VkDeviceSize sz = (VkDeviceSize)SW * SH * 4 * (mips > 1 ? 2 : 1);
 		if (src_lin) {
 			void *p;
 			VkImageSubresource isr = { 1, 0, 0 };
@@ -315,21 +322,33 @@ int main(int argc, char **argv)
 			void *p;
 			CHECK(vkMapMemory(dev, sbmem, 0, sz, 0, &p));
 			memset(p, 0x55, sz);
+			VkBufferImageCopy mreg[16];
+			VkDeviceSize mo = 0;
+			for (uint32_t l = 0; mips > 1 && l < mips; l++) {	/* every level looks different */
+				uint32_t lw = SW >> l ? SW >> l : 1, lh = SH >> l ? SH >> l : 1;
+				mreg[l] = (VkBufferImageCopy){ .bufferOffset = mo, .imageSubresource = { 1, l, 0, 1 }, .imageExtent = { lw, lh, 1 } };
+				for (uint32_t y = 0; y < lh; y++)
+					for (uint32_t x = 0; x < lw * 4; x++, mo++)
+						((uint8_t *)p)[mo] = (l + 1) * 28 + ((x * 3 + y * 5 + l) & 15);
+			}
 			VkImageMemoryBarrier ib = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
 				.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
 				.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-				.image = src, .subresourceRange = { 1, 0, 1, 0, 1 } };
+				.image = src, .subresourceRange = { 1, 0, mips, 0, 1 } };
 			vkCmdPipelineBarrier(cmds[0], VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
 					     0, 0, NULL, 0, NULL, 1, &ib);
 			VkBufferImageCopy reg = { .imageSubresource = { 1, 0, 0, 1 }, .imageExtent = { SW, SH, 1 } };
-			vkCmdCopyBufferToImage(cmds[0], sbuf, src, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &reg);
+			if (mips > 1)
+				vkCmdCopyBufferToImage(cmds[0], sbuf, src, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mips, mreg);
+			else
+				vkCmdCopyBufferToImage(cmds[0], sbuf, src, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &reg);
 		}
 		VkImageMemoryBarrier ib = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
 			.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
 			.oldLayout = src_lin ? VK_IMAGE_LAYOUT_PREINITIALIZED : VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
 			.newLayout = VK_IMAGE_LAYOUT_GENERAL,
 			.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-			.image = src, .subresourceRange = { 1, 0, 1, 0, 1 } };
+			.image = src, .subresourceRange = { 1, 0, mips, 0, 1 } };
 		vkCmdPipelineBarrier(cmds[0], VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
 				     0, 0, NULL, 0, NULL, 1, &ib);
 	}
