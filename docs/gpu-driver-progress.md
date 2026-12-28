@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0039`, `patches/linux/0101` to `0112`.
+Patches: `patches/mesa/0011` to `0041`, `patches/linux/0101` to `0112`.
 
 ## Done
 
@@ -243,19 +243,35 @@ although those could have been done during the frame before.
 - vkmark doesn't change, its scenes are full-screen passes: score 529, really drawn fps 0-1% below the table above (start at 62 C
   instead of 60). 0037 against 0039 in turns: clear 1015 / 1012, cube 841 / 835. vkpass flat 1.69, texture 2.47, blended 2.62 ms.
 
-### Next: rotated output without the compositor's copy (tested 2026-12-28, not built yet)
+### Rotated output without the compositor's copy (Mesa 0040, 0041, sway patch, 2026-12-28)
 
-The panel is portrait, so sway turns every frame: 3 ms of GPU time (12% of a "Sparta" frame, 3-4.6 ms seen), for every full-screen program.
+The panel is portrait, so sway drew every frame again to turn it: 3 ms of GPU time (12% of a "Sparta" frame), in every full-screen
+program. Now the program's own rendering writes the turned picture and the display reads it directly.
 
-- **The tile writer (PBE) can rotate.** `PBESTATE_REG_WORD0.rotation`, which Mesa always sets to 0. `tools/gpu/vkrot.c` with a test
-  build: a linear 1280x720 image written with 90 (`x'=719-y, y'=x`) and 270 degrees (`x'=y, y'=1279-x`) and a line stride of 720
-  pixels: 0 of 921600 pixels wrong each. The clip rectangle stays in the picture's coordinates. The time it takes wasn't measured.
-- wlroots 0.18 shows a buffer directly when its `buffer_transform` is the output's transform (`scene_entry_try_direct_scanout`).
-- Plan: the Wayland WSI makes portrait buffers if the only output is turned and the swapchain fills it, and sets the transform.
-  `pvr_image` gets a rotation, used by render passes and as a transfer destination.
-- To solve first: everything that reads such an image has to turn the coordinates, too: `LOAD_OP_LOAD`, transfer source, sampling.
-  Programs ask for these usages routinely (Zink and "Sparta" both do), so they can't just be refused. Idea: a transfer to an
-  upright temporary image before such a read, as it's rare.
+- **The tile writer (PBE) rotates for free**: `PBESTATE_REG_WORD0.rotation`. It turns around the last line or column *inside the clip
+  rectangle*, not of the surface: with a partial render area the picture lands shifted. The address is corrected for that, which
+  works for 4-byte formats only. Test: `tools/gpu/vkrot.c`.
+- The Wayland WSI uses it if the only output is turned by 90 or 270 degrees and as large as the swapchain. Output transform 90 is
+  rotation 3, 270 is rotation 1.
+- What reads such an image (load, copy, sampling) gets an upright copy, made right before. Rare in practice: none in the menu.
+- Off: `PVR_ROTATE_SWAPCHAIN=0`. Refused for storage images; input attachments and feedback loops only with Zink.
+- "Sparta" fight, average of the last 70 s, one run each: 39.1 -> 41.7 fps (first build), 42.1 (final driver code, but with the
+  picture upside down, see below), 41.9 (final, with the game's overlay). After the fight it runs at 60. Compositor GPU time in EmulationStation: 181 -> 0 ms per second.
+- Checked: `vkwsi` 16/16 the same with and without rotation, also with 4 MB of parameter memory; check.sh passes, 156/156 images, 16/16
+  meshes. EmulationStation and RetroArch (Zink) are shown directly.
+
+**Upside down at first, and why the check didn't see it.** sway 1.9 adds a buffer's transform instead of taking it back when it draws
+the window itself, 180 degrees off (fixed in 1.10). A screenshot makes sway draw. So screenshots were right only with the driver
+wrong, and the panel showed it upside down. `patches/sway/0001` fixes sway. **Don't judge scan-out by screenshots:** `tools/gpu/dumpfb.c`
+writes what the display controller reads. Now direct and drawn picture are identical (0 of 921600 pixels differ).
+
+**The menu lost the direct path after each game**: sway takes full screen away from a window when another gets it. `tsp-session-app` now
+gives it back when a window closes.
+
+**An older bug found on the way (0040):** if parameter memory ran out in a pass that clears or doesn't load its attachments, the rest of the
+pass started with the clear colour or without a load program: missing parts, and sometimes a GPU hang ("Guilty lockup"). Partial renders
+now always go through the scratch buffer. A first, narrower fix covered passes without load operations only; `split_clear` still failed with
+100000 and 200000 triangles at 4 MB. Test different triangle counts, not one.
 
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 

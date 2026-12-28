@@ -2,5 +2,10 @@
 # Started by sway: runs the program of tsp-session and ends the session with it.
 export SDL_VIDEODRIVER=wayland SDL_NOMOUSE=1
 set --; while IFS= read -r a; do set -- "$@" "$a"; done < "$XDG_RUNTIME_DIR/tsp-app"
+# sway takes full screen away from a window when another one gets it, and doesn't give it back. Only full-screen windows are shown
+# without a copy, so do that when a window closes (after a game, for the menu).
+/opt/tsp/bin/swaymsg -r -m -t subscribe '["window"]' | while IFS= read -r e; do
+	case "$e" in *'"change": "close"'*|*'"change":"close"'*) sleep 0.3; /opt/tsp/bin/swaymsg -q fullscreen enable ;; esac
+done &
 "$@"
 /opt/tsp/bin/swaymsg exit

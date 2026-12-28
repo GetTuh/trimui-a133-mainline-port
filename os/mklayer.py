@@ -60,6 +60,12 @@ for x in progs:
                        f"--argv0 {x} /opt/tsp/libexec/{x} \"$@\"\n")
     os.chmod(w, 0o755)
 
+# sway with patches/sway, built by build-sway.sh: without it, rotated full-screen programs are upside down in screenshots and overlays
+if os.environ.get("SWAY"):
+    put(os.environ["SWAY"], f"{out}/opt/tsp/libexec/sway")
+else:
+    print("warning: SWAY isn't set, using Ubuntu's sway without the rotation fix")
+
 for d, _, files in os.walk(f"{mesa}/usr/lib"):
     for f in files:
         if ".so" in f:
