@@ -1,0 +1,52 @@
+diff --git a/Config.in b/Config.in
+index 39ec35a..cffface 100644
+--- a/Config.in
++++ b/Config.in
+@@ -704,6 +704,7 @@ menu "Knulli Packages"
+   menu "GPU"
+     source "$BR2_EXTERNAL_KNULLI_PATH/package/gpu/powervr-sgx544-driver/Config.in"
+     source "$BR2_EXTERNAL_KNULLI_PATH/package/gpu/powervr-ge8300-driver/Config.in"
++    source "$BR2_EXTERNAL_KNULLI_PATH/package/gpu/mesa-powervr/Config.in"
+     source "$BR2_EXTERNAL_KNULLI_PATH/package/gpu/mali-g31-fbdev/Config.in"
+     source "$BR2_EXTERNAL_KNULLI_PATH/package/gpu/mali-libs/Config.in"
+     source "$BR2_EXTERNAL_KNULLI_PATH/package/gpu/mali-mp400-sunxi/Config.in"
+diff --git a/package/system/knulli-system/Config.in b/package/system/knulli-system/Config.in
+index d247a94..56c1bbb 100644
+--- a/package/system/knulli-system/Config.in
++++ b/package/system/knulli-system/Config.in
+@@ -113,6 +113,16 @@ config BR2_PACKAGE_KNULLI_MUSIC_SUPPORT
+ 	help
+ 	  Music support packages (MIDI, MOD, S3M, XM, ....)
+ 
++config BR2_PACKAGE_KNULLI_A133_MAINLINE
++	bool "A133 with a mainline kernel and the open GPU driver"
++	depends on BR2_PACKAGE_BATOCERA_TARGET_A133
++	select BR2_PACKAGE_MESA_POWERVR
++	select BR2_PACKAGE_BATOCERA_WAYLAND_SWAY
++	select BR2_PACKAGE_LIBDRM
++	select BR2_PACKAGE_SDL2_KMSDRM
++	select BR2_PACKAGE_WLR_RANDR
++	select BR2_PACKAGE_GRIM
++
+ config BR2_PACKAGE_KNULLI_POWERVR_GE8300_VULKAN
+ 	bool "knulli Vulkan support for PVR GE8300"
+         select BR2_PACKAGE_VULKAN_TOOLS
+@@ -339,7 +349,8 @@ config BR2_PACKAGE_KNULLI_SYSTEM
+ 
+ 	# wireless drivers
+ 	# use the morrownr RTL8812au & RTL8821au drivers
+-	select BR2_PACKAGE_RTL8812AU		if !BR2_PACKAGE_BATOCERA_TARGET_BCM2835		&& \
++	select BR2_PACKAGE_RTL8812AU		if !BR2_PACKAGE_KNULLI_A133_MAINLINE		&& \
++						   !BR2_PACKAGE_BATOCERA_TARGET_BCM2835		&& \
+ 						   !BR2_PACKAGE_BATOCERA_TARGET_H3		&& \
+ 						   !BR2_PACKAGE_BATOCERA_TARGET_RK3326		&& \
+ 						   !BR2_PACKAGE_BATOCERA_TARGET_RK3588		&& \
+@@ -1668,7 +1679,7 @@ config BR2_PACKAGE_BATOCERA_QT6
+ 
+ 	# Ensure GPU drivers are selected for platforms that need them
+ 	select BR2_PACKAGE_KNULLI_MALI_G57         if BR2_PACKAGE_BATOCERA_TARGET_T527
+-	select BR2_PACKAGE_POWERVR_GE8300_DRIVER   if BR2_PACKAGE_BATOCERA_TARGET_A133
++	select BR2_PACKAGE_POWERVR_GE8300_DRIVER   if BR2_PACKAGE_BATOCERA_TARGET_A133 && !BR2_PACKAGE_KNULLI_A133_MAINLINE
+ 	select BR2_PACKAGE_MALI_G31_FBDEV          if BR2_PACKAGE_BATOCERA_TARGET_H700
+ 
+ 	select BR2_PACKAGE_QT6

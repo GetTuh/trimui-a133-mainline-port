@@ -13,4 +13,6 @@ pidof dbus-daemon >/dev/null || { mkdir -p /var/run/dbus /var/lib/dbus; dbus-uui
 pidof udevd >/dev/null || { /sbin/udevd -d; udevadm trigger --action=add --subsystem-match=input --subsystem-match=sound; udevadm settle --timeout=10; }
 pidof pipewire >/dev/null || /etc/init.d/S06audio start
 [ -e /userdata/system/data.version ] || sh /etc/init.d/S12populateshare start  # only creates folders and copies defaults
+[ -e /boot/boot/knulli.board.capability ] || bash /etc/init.d/S02generate-capability start 2>/dev/null
+pidof thd >/dev/null || { /etc/init.d/S50triggerhappy start; /etc/init.d/S27brightness start; }  # volume, brightness, power button
 cd /userdata; exec tsp-session "$@"' knulli-es "$@"

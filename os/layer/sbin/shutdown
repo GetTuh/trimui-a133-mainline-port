@@ -1,3 +1,6 @@
 #!/bin/sh
-# EmulationStation leaves /tmp/{shutdown,restart}.please; tsp-autostart.sh, outside of the chroot, does the work.
+# The real init is outside of this system: leave a note for tsp-autostart.sh and end EmulationStation, it does the rest.
+# EmulationStation leaves the same note before it calls this.
+case " $* " in *" -r"*) touch /tmp/restart.please ;; *) touch /tmp/shutdown.please ;; esac
+(sleep 3; killall emulationstation) >/dev/null 2>&1 &
 exit 0

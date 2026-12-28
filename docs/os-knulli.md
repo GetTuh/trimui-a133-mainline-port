@@ -67,15 +67,36 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 - Start at boot: `/etc/inittab` has `::once:/etc/tsp-autostart.sh`. It starts the menu again if it stops (gives up after 3 times
   within 20 s each), sets the saved volume, and restarts or turns off when EmulationStation asks for it. An empty file `noknulli`
   on the card's FAT partition turns it off. SSH doesn't depend on it. Tests that need the screen: `touch /tmp/es-hold`.
-  Tested: boot, crash of EmulationStation. Not yet: restart and turning off from the menu.
+  Tested: boot, crash of EmulationStation, `knulli-shutdown -r`. Not yet: turning off.
+- Volume keys, brightness (Menu + volume), the power button (short: suspend, long: turn off) and screenshots are Knulli's own
+  scripts, started by its `thd` (triggerhappy). `shutdown`, `halt` and `reboot` are replaced in the layer: they leave a note for
+  `tsp-autostart.sh`, outside of the chroot. Knulli's Wi-Fi/USB suspend hook is switched off, mainline doesn't need it.
+  Suspend and wake by alarm tested with the menu running (16 s, picture, sound server and Wi-Fi come back).
+
+## The Buildroot board (os/knulli)
+
+`a133-mainline`: Knulli's A133 target with an option `BR2_PACKAGE_KNULLI_A133_MAINLINE` that replaces the closed driver by our Mesa
+(`package/gpu/mesa-powervr`) and adds sway and SDL2's Wayland and KMS drivers. Same versions of glibc (2.40) and SDL2 (2.32.8) as
+Knulli's image. Knulli's own A133 patches are left out: all four are for the closed driver or the 4.9 kernel.
+
+    git clone https://github.com/knulli-cfw/knulli-linux src; cd src; git checkout 57afa66; git submodule update --init --depth 1
+    podman build -t localhost/knulli-build -f Dockerfile scripts; cd ..
+    sh os/knulli/setup.sh src
+    sh os/knulli/build.sh src <mesa with patches/mesa> defconfig
+    sh os/knulli/build.sh src <mesa with patches/mesa>          # 4 packages at a time, 6 jobs each: P=, J=
+
+- The kernel is built separately, only its headers (6.12) are used. The result, `out/images/rootfs.squashfs`, is meant to replace
+  Knulli's `boot/knulli` on the TSPOS partition: no new flashing of the card.
+- It starts with a small set (524 packages: menu, RetroArch, 12 cores, PPSSPP). The end of the board file turns the rest off.
+- Status 2026-12-28: configured, first build running.
 
 ## To check
 
-- [ ] Restart and turn off from the menu.
+- [x] Restart. [ ] Turn off from the menu and with the power button. [ ] Suspend with the power button while a game runs.
 - [x] `mklayer.py` adds `es_input_entry.xml` to Knulli's `es_input.cfg` (a layer built with it isn't installed yet).
 
-- [x] Sound (runs; volume buttons not done). [x] A game in RetroArch (Doom).
-- [ ] Other cores and the standalone emulators. [ ] Hotkeys in games (evmapy reports 0 devices). [ ] Leaving a game with the buttons.
+- [x] Sound, volume and brightness. [x] A game in RetroArch (Doom).
+- [ ] Other cores and the standalone emulators. [ ] Hotkeys in games. [ ] Leaving a game with the buttons.
 - [ ] Knulli's animated menu options: ES menu 43 fps while opening, not looked at.
 
 - [ ] EmulationStation and SDL2 need a display path: Knulli draws through the closed driver straight to the framebuffer. Here

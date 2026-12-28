@@ -67,6 +67,8 @@
 !os/sparta-run.sh
 !os/build-sdl2.sh
 !os/es_input_entry.xml
+!os/knulli/
+!os/knulli/**
 !os/layer/
 !os/layer/**
 os/layer/**/*.so*

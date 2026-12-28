@@ -1,3 +1,3 @@
 #!/bin/sh
-# EmulationStation leaves /tmp/{shutdown,restart}.please; tsp-autostart.sh, outside of the chroot, does the work.
-exit 0
+# halt, poweroff and reboot (links to this): see shutdown
+case "$0 $*" in *reboot\ -f\ -p*|*halt*|*poweroff*) exec /sbin/shutdown -h now ;; *) exec /sbin/shutdown -r now ;; esac

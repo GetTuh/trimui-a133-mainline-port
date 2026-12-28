@@ -12,6 +12,7 @@ volume() {	# Like Knulli's S31emulationstation: the saved volume, once the menu 
 	sh /root/tsp-knulli.sh sh /bin/bash -c '. /etc/profile.d/xdg.sh; v=$(knulli-settings-get-master audio.volume)
 		case "$v" in ""|*[!0-9]*) v=80 ;; esac; knulli-audio setSystemVolume $v; echo "volume $v: $?"'
 }
+save() { sh /root/tsp-knulli.sh sh /bin/bash -c ". /etc/profile.d/xdg.sh; /etc/init.d/S27brightness stop; /etc/init.d/S27audioconfig stop"; }
 while [ $quick -lt 3 ]; do
 	while [ -e /tmp/es-hold ]; do sleep 2; done	# for tests: another program has the screen
 	t0=$(cut -d. -f1 /proc/uptime)
@@ -20,8 +21,8 @@ while [ $quick -lt 3 ]; do
 	sh /root/knulli-es.sh emulationstation --exit-on-reboot-required $opt > /tmp/es.log 2>&1
 	opt=--no-startup-game
 	# EmulationStation leaves these files if the user chose to restart or turn off
-	[ -e $R/tmp/shutdown.please ] && { sync; poweroff; exit 0; }
-	[ -e $R/tmp/restart.please ] && { sync; reboot; exit 0; }
+	[ -e $R/tmp/shutdown.please ] && { save; sync; poweroff; exit 0; }
+	[ -e $R/tmp/restart.please ] && { save; sync; reboot; exit 0; }
 	# Not forever, if it crashes right away
 	[ $(($(cut -d. -f1 /proc/uptime) - t0)) -lt 20 ] && quick=$((quick + 1)) || quick=0
 	sleep 1
