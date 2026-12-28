@@ -1,0 +1,15 @@
+Show the battery level: ES only knew names that start with bat, qcom-battery and axp2202-battery
+
+--- a/es-core/src/utils/Platform.cpp
++++ b/es-core/src/utils/Platform.cpp
+@@ -499,6 +499,10 @@
+ 					if ((Utils::String::toLower(file).find("/axp2202-battery") != std::string::npos) && (batteryRootPath.empty()))
+ 						batteryRootPath = file;
+ 
++					// Mainline Linux on Allwinner A133: "axp20x-battery"
++					if ((Utils::String::toLower(file).find("/axp20x-battery") != std::string::npos) && (batteryRootPath.empty()))
++						batteryRootPath = file;
++
+ 					if ((Utils::String::toLower(file).find("fuel") != std::string::npos) && (fuelgaugeRootPath.empty()))
+ 						fuelgaugeRootPath = file;
+ 

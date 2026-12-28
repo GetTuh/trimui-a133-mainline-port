@@ -45,7 +45,8 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   - [ ] Dreamcast
   - [ ] a port
 - [ ] RetroArch's menu (Menu + B) and quit (Menu + Start), confirmed with real presses
-- [ ] The menu shows the battery level at all (reported by the user, 2026-12-28: not sure it does), and it updates
+- [ ] The menu shows the battery level, and it updates (reported by the user, 2026-12-28: not shown. It didn't know the name
+  `axp20x-battery`; patch written, not tested)
 - [ ] Battery level is right, and turns off safely when empty
 
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
@@ -89,6 +90,7 @@ The biggest and riskiest item, so it gets its own milestone.
 ## Known issues
 
 - To check: do the menu's clock, battery level and video previews still update in the power saver mode "enhanced"?
+- The menu shows an aeroplane although Wi-Fi is on (guess: it asks connman, which we don't use)
 
 ## Parking lot
 
