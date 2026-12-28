@@ -18,9 +18,15 @@ else goes to **Known issues** in the release notes. Started 2026-12-28.
 - [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user). [ ] Headphones: not tried yet
 - [ ] One game each starts, plays and quits with the buttons: NES, SNES, Mega Drive, GBA, PS1, N64, PSP, Dreamcast, a port
 - [ ] RetroArch's menu (Menu + B) and quit (Menu + Start), confirmed with real presses
-- [ ] The power button never leaves a black screen that needs a reset. If sleep can't be fixed in time: screen off only
+- [ ] **Real sleep** (suspend to RAM instead of s2idle; the user wants it in the alpha, 2026-12-28): the power button sleeps and wakes, the
+  screen always comes back, Wi-Fi and sound too, and it lasts for days. Needs CPU power-down in TF-A, so it's the biggest item here
 - [ ] Battery level is right, and turns off safely when empty
-- [ ] Battery life measured: menu, light game, heavy game (table below)
+- [ ] Battery life measured by playing from full to empty once: menu, light game, heavy game
+- [ ] Battery savings, the easy ones (measured with `os/vab.sh`, see below):
+  - [ ] The menu stops drawing when nothing moves: by far the biggest one
+  - [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames
+  - [ ] Fewer I2C transfers per CPU clock change (register cache for the voltage regulator, patch written, not tested)
+  - [ ] Backlight: a lower default
 - [ ] Heat: an hour of a heavy game without a crash
 
 ### Safe and legal to publish
@@ -39,15 +45,24 @@ else goes to **Known issues** in the release notes. Started 2026-12-28.
 - [ ] Version number in the menu and in the file name
 
 ## Good to have (not blocking)
-- Kernel: thin LTO, idle states, fewer I2C interrupts per clock change, smaller configuration
+- Kernel, each one kept only if it measures better: thin LTO, `-mcpu=cortex-a53`, multi-generational LRU, zram as swap (1 GB of memory, there is
+  none now), unneeded tracing off, CPU idle states. BORE: its patch is reported not to build on 7.3 yet
 - GPU clock and voltage scaling (fixed at 702 MHz)
 - PPSSPP shown directly; "show FPS" for PPSSPP
 - RGB lights, Bluetooth in the menu, evmapy hotkeys
 
 ## Later
-- Real sleep (suspend to RAM), video encoding, upstream submission
+- Video encoding, upstream submission
 
-## Battery (console's own gauge, screen at the usual brightness, Wi-Fi on)
+## Battery: what costs power
 
-| | before | after |
-|---|---|---|
+The AXP717 only measures the charging current: `current_now` shows 240 mA whatever the console does. `os/vab.sh` compares the battery's
+voltage instead, which drops with the load (four busy cores: -48 mV). Higher is better. 2026-12-28, menu, three rounds:
+
+| | against the menu as it is |
+|---|---|
+| menu not drawing (process stopped) | +19 mV |
+| backlight 666 -> 200 of 1333 | +4 mV |
+| CPU limited to 1.2 GHz | +3.5 mV |
+
+The rounds differ by up to 6 mV within one state, so the last two are only a rough hint.
