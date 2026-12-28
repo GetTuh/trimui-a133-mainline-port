@@ -5,7 +5,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd); cd "$1"
 layer=${LAYER:-$here/../layer}; pad=${PAD:-$here/../es_input_entry.xml}
 in=package/emulationstation/knulli-emulationstation/controllers/es_input.cfg
-git checkout -q -- Config.in package/system "$in"
+git checkout -q -- Config.in package/system package/utils/vaixterm "$in"
 cp -r "$here/configs" "$here/package" "$here/board" .
 cp -r "$layer/." board/allwinner/a133-mainline/fsoverlay/
 for p in "$here"/patches/*.patch; do git apply "$p"; done
