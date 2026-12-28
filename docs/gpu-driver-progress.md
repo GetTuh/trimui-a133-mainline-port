@@ -127,7 +127,20 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
 25. **Register bank collisions avoided, temps allocated per vector component** (Mesa 0021). phong 351 -> 365,
     cel 330 -> 335. 74/74 fragment and all mesh images identical, suite passes.
 
+- **Iterate and sample in one instruction (ITRSMP)** (`pco_itrsmp.c`): no ALU group for the sample, no wait for the
+  coordinates, no temps for them. Fences for iterations are placed after waits are final, and the allocator avoids
+  them. edge 274 -> 309, blur 97 -> 100 (2 s runs, not the full list). 74 fragment, 28 mesh and 60 blend images are
+  identical, the suite passes.
+- **Texture coordinates calculated per vertex** (`pco_nir_link_coords.c`), **off by default**: `PCO_DEBUG=link_coords`.
+  edge 338-350, blur 117-119. It changes 18 of 74 images by up to 1/255 because interpolating a sum rounds differently
+  than adding after interpolation. That breaks the "same images" rule. The comparison with it on was done before the
+  last allocator change.
+
 ## Findings
+
+- Every main instruction group costs 0.164 ms per 1280x720 layer, whatever it contains. Control groups (iterations,
+  waits, ITRSMP) are not part of that.
+- blur is not limited by ALU groups anymore with `link_coords`: 38 -> 25 main groups only gave 117 -> 119 fps.
 
 - **The gap in light scenes is a fixed cost per frame** of about 0.15-0.23 ms, not pixel speed. A clear costs
   0.90 ms of GPU time when nothing else is queued (stock's whole frame is 0.94), but 1.01 ms when jobs follow
@@ -202,6 +215,10 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
 - [ ] Which registers make texture reads slow.
 - [ ] Compare and select in one group (cel uses two in several places).
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
+
+- [ ] Decide whether `link_coords` may be on by default. Without it edge (309 of 329) and blur (100 of 121) stay below
+  stock.
+- [ ] cel: compare and select in one group. phong: better pairing of MADs.
 
 ## Failed or dropped
 
