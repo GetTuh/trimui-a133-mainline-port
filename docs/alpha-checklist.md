@@ -8,7 +8,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 2. A new idea goes to **Parking lot**, not into the open milestone.
 3. A bug stops the open milestone only if it breaks its "Done when" line. Otherwise it goes to **Known issues**.
 
-**Open now: M3** (M1 done 2026-12-28; M2 done except for a real blank card: the user has no spare one, so it stays open, 2026-12-28)
+**Open now: M4** (M3 waits only for things the user has to do; M1 done 2026-12-28; M2 done except for a real blank card: the user has no spare one, so it stays open, 2026-12-28)
 
 ## Waiting for the user
 
@@ -57,6 +57,8 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   - [x] scripted: PS1 (free 240p Test Suite, without a BIOS)
   - [x] scripted: N64 (two small free demos). Didn't start before: Knulli's default core isn't in our image. A game built with the new
     libdragon toolkit stays black, because the emulator core doesn't know its boot code
+  - Ports had no quit hotkey at all (the first scripted check was wrong); added for every port (`ports.keys`), 3 of 3 with "Sparta". Not in the
+    image `a133-m3` yet, only on the console
   - [x] all of the above again on the finished image (`a133-m3`, fresh writable layer), 2026-12-28
   - [ ] Dreamcast: the emulator starts now (same wrong default core before), but the free game needs a real BIOS. Needs a game from the user
 - [x] RetroArch's menu (Menu + B) and quit (Menu + Start), scripted. [ ] By hand
