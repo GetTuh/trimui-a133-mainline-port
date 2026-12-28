@@ -143,3 +143,11 @@ three readings of PPSSPP's own counter 3 s apart (the scene moves on, so they do
   copies over them in its own mount namespace.
 - [ ] sway doesn't show it directly with Vulkan (with OpenGL it does, "Sparta" with Vulkan, too). Reason unknown. Costs a copy per frame.
 - [ ] Knulli's "show FPS" option writes `ShowFPSCounter`, which 1.19 doesn't read: it's `iShowStatusFlags` in `[Graphics]` (6 = both).
+
+## Sound: quiet, and volume keys that ran away (2026-12-28)
+
+- **Everything was about 45 dB too quiet.** Knulli's start runs ALSA's generic defaults: about -20 dB for the DAC, -24 dB for the headphone stage that also feeds the
+  speakers. Stock has 0 dB. Now `trimui-volume-attenuate auto` sets the levels when the menu starts.
+- Knulli's script of that name uses stock's register values (0 is the loudest). Our driver counts the other way: speaker 7, headphones 4 (-18 dB).
+- **Volume keys:** Knulli's `volume-button` creates its "held" file itself, sometimes after a short press is already over, then it doesn't stop.
+  In "Sparta" one tap went from 100 to 75%. Now it asks the kernel for the key's state (`evtest --query`) and runs with a higher priority.

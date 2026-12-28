@@ -10,7 +10,7 @@ R=/mnt/os/root; quick=0; opt=
 volume() {	# Like Knulli's S31emulationstation: the saved volume, once the menu is ready
 	i=0; while [ ! -e $R/tmp/emulationstation.ready ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
 	sh /root/tsp-knulli.sh sh /bin/bash -c '. /etc/profile.d/xdg.sh; v=$(knulli-settings-get-master audio.volume)
-		case "$v" in ""|*[!0-9]*) v=80 ;; esac; knulli-audio setSystemVolume $v; echo "volume $v: $?"'
+		case "$v" in ""|*[!0-9]*) v=80 ;; esac; knulli-audio setSystemVolume $v; trimui-volume-attenuate auto; echo "volume $v: $?"'
 }
 save() { sh /root/tsp-knulli.sh sh /bin/bash -c ". /etc/profile.d/xdg.sh; /etc/init.d/S27brightness stop; /etc/init.d/S27audioconfig stop"; }
 while [ $quick -lt 3 ]; do

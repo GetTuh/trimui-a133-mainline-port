@@ -1,0 +1,23 @@
+#!/bin/sh
+# volume-button volup|voldown|briup|bridown: started by triggerhappy when the key goes down.
+# Knulli's script remembers "held" in a file that it creates itself. With a game using the CPU it may start after the key was
+# released, and then goes on by itself. This one asks the kernel for the key's state, and runs before the game (nice).
+renice -n -10 -p $$ >/dev/null 2>&1
+export XDG_RUNTIME_DIR=/var/run
+case "$1" in volup|briup) key=KEY_VOLUMEUP ;; voldown|bridown) key=KEY_VOLUMEDOWN ;; *) exit 1 ;; esac
+for d in /sys/class/input/event*; do [ "$(cat $d/device/name)" = 5070800.lradc ] && dev=/dev/input/${d##*/}; done
+held() { evtest --query "$dev" EV_KEY $key >/dev/null 2>&1; [ $? = 10 ]; }
+max=$(knulli-settings-get audio.volume.boost); case "$max" in ""|*[!0-9]*) max=100 ;; esac
+step() {
+	case "$1" in
+	volup)   wpctl set-volume -l "$((max / 100)).$(printf %02d $((max % 100)))" @DEFAULT_AUDIO_SINK@ 5%+ ;;
+	voldown) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+	briup)   knulli-brightness + 5 ;;
+	bridown) knulli-brightness - 5 ;;
+	esac
+}
+exec 9>/var/run/volume-button.lock; flock -n 9 || exit 0
+step "$1"
+[ -n "$dev" ] || exit 0
+sleep 0.4
+while held; do step "$1"; sleep 0.1; done

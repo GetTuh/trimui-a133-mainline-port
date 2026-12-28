@@ -1,0 +1,16 @@
+#!/bin/sh
+# Levels of the codec for speakers or headphones, the same as stock's: all stages at 0 dB, headphones 18 dB lower.
+# Knulli's script has the register values of stock's driver, 0 is the loudest there. Here 7 is.
+case "$1" in
+auto)	d=; for i in /sys/class/input/event*; do case "$(cat $i/device/name)" in *"Headphone Jack") d=/dev/input/${i##*/} ;; esac; done
+	evtest --query "$d" EV_SW SW_HEADPHONE_INSERT >/dev/null 2>&1; [ $? = 10 ] && set -- headphone || set -- speaker ;;
+esac
+case "$1" in
+headphone) hp=4 ;;
+speaker)   hp=7 ;;
+*) echo "Usage: $0 {speaker|headphone|auto}" >&2; exit 1 ;;
+esac
+amixer -q -c 0 sset Headphone $hp on
+amixer -q -c 0 sset DAC 63
+amixer -q -c 0 sset "Line Out" 0 off
+amixer -q -c 0 sset Speaker on
