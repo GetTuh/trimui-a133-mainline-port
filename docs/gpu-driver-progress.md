@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0036`, `patches/linux/0101` to `0107`.
+Patches: `patches/mesa/0011` to `0039`, `patches/linux/0101` to `0112`.
 
 ## Done
 
@@ -225,6 +225,23 @@ small passes are short (5-42 main groups), a pass of that size should take about
 - Risk checked: a render that runs out of geometry memory is split, and its tiles must not get lost. `vksplit` with a test build
   limited to 4 MB (`PVR_GLOBAL_FREE_LIST_MAX_SIZE`): 90 split renders in the trace, 12 of 12 cases right. 156/156, 60/60 and 16/16
   images identical, check.sh passes.
+
+### Vertex work that waited for no reason (Mesa 0038, 0039, Linux 0112, 2026-12-28)
+
+`fwtrace_jobs.py` on a frame of "Sparta" with 0037: the pixel unit was idle for 4 ms while the main scene's vertices were processed,
+although those could have been done during the frame before.
+
+- **Two sets of render target data per framebuffer** (0038): the third pass in a row to the same framebuffer waits for the pixels of
+  the first, and all vertex work behind it too. Framebuffers used that often get up to 4 x 2 sets.
+- **A barrier with `ALL_COMMANDS` for the transition to `PRESENT_SRC`** (0039): the next frame's vertex work waited for the last pixel
+  job of this one. Vertex shaders can't use an image in that layout, so geometry doesn't wait any more. The same goes for the
+  attachment and transfer layouts. Not with transform feedback, which could write what earlier pixels read.
+- The kernel waited on the CPU for busy render target data, 0.3 ms each time. Now the firmware does (Linux 0112).
+- "Sparta", average fps of the whole fight (about 70 s, one run each): 0036 29.1, 0037 36.6, 0038 37.9, 0039 38.3. GPU 98 -> 91%
+  busy: the game's own threads (`pk-lists` 90% of a core) and the heat (CPU at 1.32-1.8 GHz, 87 C) are limits now too.
+- 156/156, 60/60 and 16/16 images identical with 0038 and 0039, check.sh passes.
+- vkmark doesn't change, its scenes are full-screen passes: score 529, really drawn fps 0-1% below the table above (start at 62 C
+  instead of 60). 0037 against 0039 in turns: clear 1015 / 1012, cube 841 / 835. vkpass flat 1.69, texture 2.47, blended 2.62 ms.
 
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 

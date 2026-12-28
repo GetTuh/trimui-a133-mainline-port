@@ -1,0 +1,205 @@
+From 323594159311a654b7f5d9c1e2729db53cb1256b Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 17:37:51 +0000
+Subject: [PATCH 38/39] pvr: more render target data for render targets used
+ often
+
+The geometry of a render waits for the fragment job of the render that used
+the same render target data before. There are two per framebuffer, so in a
+chain of small passes to the same one nearly every pass waited, and with it
+all the geometry submitted after.
+
+Render targets whose data was used in the current or the previous
+submission now get up to three more data sets.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/vulkan/pvr_arch_device.c     |  2 +
+ src/imagination/vulkan/pvr_arch_job_render.c | 68 +++++++++++++++++++-
+ src/imagination/vulkan/pvr_arch_queue.c      |  2 +
+ src/imagination/vulkan/pvr_device.h          |  2 +
+ src/imagination/vulkan/pvr_rt_dataset.c      |  8 +++
+ src/imagination/vulkan/pvr_rt_dataset.h      |  8 +++
+ 6 files changed, 88 insertions(+), 2 deletions(-)
+
+diff --git a/src/imagination/vulkan/pvr_arch_device.c b/src/imagination/vulkan/pvr_arch_device.c
+index 606e217b..91d2a0e5 100644
+--- a/src/imagination/vulkan/pvr_arch_device.c
++++ b/src/imagination/vulkan/pvr_arch_device.c
+@@ -977,6 +977,8 @@ VkResult PVR_PER_ARCH(create_device)(struct pvr_physical_device *pdevice,
+       &device->pixel_event_data_size_in_dwords);
+ 
+    device->global_cmd_buffer_submit_count = 0;
++   /* New render target data counts as unused for long. */
++   device->submit_count = ROGUE_NUM_RTDATAS;
+    device->global_queue_present_count = 0;
+ 
+    simple_mtx_init(&device->rs_mtx, mtx_plain);
+diff --git a/src/imagination/vulkan/pvr_arch_job_render.c b/src/imagination/vulkan/pvr_arch_job_render.c
+index 876ea5fe..72613c2d 100644
+--- a/src/imagination/vulkan/pvr_arch_job_render.c
++++ b/src/imagination/vulkan/pvr_arch_job_render.c
+@@ -1473,6 +1473,59 @@ static void pvr_render_job_ws_submit_info_init(
+       &submit_info->fragment_pr);
+ }
+ 
++/* Upper limit of data sets per render target, each has ROGUE_NUM_RTDATAS. */
++#define PVR_RT_DATASETS_MAX 4U
++
++/* The geometry of a render has to wait for the fragment job of the render that
++ * used the same render target data before. When a render target is used many
++ * times in a row (chains of small passes), nearly every render would do that,
++ * and all the geometry after it as well. Such render targets get more data sets.
++ */
++static struct pvr_rt_dataset *
++pvr_rt_dataset_select(struct pvr_device *device, struct pvr_rt_dataset *current)
++{
++   const uint32_t now = p_atomic_read(&device->submit_count);
++   struct pvr_rt_dataset *oldest = current;
++   struct pvr_rt_dataset *rt_dataset;
++   uint32_t oldest_age = 0;
++   uint32_t count = 0;
++
++   rt_dataset = current;
++   do {
++      const uint32_t age =
++         now - rt_dataset->rt_datas[rt_dataset->rt_data_idx].last_submit;
++
++      if (age > oldest_age) {
++         oldest = rt_dataset;
++         oldest_age = age;
++      }
++
++      count++;
++      rt_dataset = rt_dataset->next;
++   } while (rt_dataset && rt_dataset != current);
++
++   if (oldest_age >= ROGUE_NUM_RTDATAS)
++      return oldest;
++
++   if (count < PVR_RT_DATASETS_MAX &&
++       pvr_arch_render_target_dataset_create(device,
++                                             current->width,
++                                             current->height,
++                                             current->samples,
++                                             current->layers,
++                                             &rt_dataset) == VK_SUCCESS) {
++      rt_dataset->next = current->next ? current->next : current;
++      current->next = rt_dataset;
++      return rt_dataset;
++   }
++
++   /* All of them may be in use. Take turns if they're from this submission. */
++   if (oldest_age || !current->next)
++      return oldest;
++
++   return current->next;
++}
++
+ VkResult pvr_arch_render_job_submit(struct pvr_render_ctx *ctx,
+                                     struct pvr_render_job *job,
+                                     struct vk_sync *wait_geom,
+@@ -1480,12 +1533,20 @@ VkResult pvr_arch_render_job_submit(struct pvr_render_ctx *ctx,
+                                     struct vk_sync *signal_sync_geom,
+                                     struct vk_sync *signal_sync_frag)
+ {
+-   struct pvr_rt_dataset *rt_dataset =
+-      job->view_state.rt_datasets[job->view_state.view_index];
++   struct pvr_rt_dataset **const rt_dataset_slot =
++      &job->view_state.rt_datasets[job->view_state.view_index];
+    struct pvr_winsys_render_submit_info submit_info;
+    struct pvr_device *device = ctx->device;
++   struct pvr_rt_dataset *rt_dataset;
+    VkResult result;
+ 
++   /* Geometry jobs of the same render have to stay on the same data. */
++   if (*rt_dataset_slot != device->dummy_rt.rt_dataset &&
++       !(*rt_dataset_slot)->need_frag)
++      *rt_dataset_slot = pvr_rt_dataset_select(device, *rt_dataset_slot);
++
++   rt_dataset = *rt_dataset_slot;
++
+    pvr_render_job_ws_submit_info_init(ctx,
+                                       job,
+                                       wait_geom,
+@@ -1516,6 +1577,9 @@ VkResult pvr_arch_render_job_submit(struct pvr_render_ctx *ctx,
+    if (result != VK_SUCCESS)
+       return result;
+ 
++   rt_dataset->rt_datas[rt_dataset->rt_data_idx].last_submit =
++      p_atomic_read(&device->submit_count);
++
+    if (job->run_frag) {
+       /* Move to the next render target data now that a fragment job has been
+        * successfully submitted. This will allow the next geometry job to be
+diff --git a/src/imagination/vulkan/pvr_arch_queue.c b/src/imagination/vulkan/pvr_arch_queue.c
+index 2833cd12..e8db1e5d 100644
+--- a/src/imagination/vulkan/pvr_arch_queue.c
++++ b/src/imagination/vulkan/pvr_arch_queue.c
+@@ -1117,6 +1117,8 @@ static VkResult pvr_collect_prev_submits(struct pvr_queue *queue)
+    bool has_job = false;
+    VkResult result;
+ 
++   p_atomic_inc(&device->submit_count);
++
+    for (uint32_t i = 0; i < PVR_JOB_TYPE_MAX; i++) {
+       if (queue->next_job_wait_sync[i]) {
+          waits[wait_count++] = (struct vk_sync_wait){
+diff --git a/src/imagination/vulkan/pvr_device.h b/src/imagination/vulkan/pvr_device.h
+index 81fb6dc8..5b310efa 100644
+--- a/src/imagination/vulkan/pvr_device.h
++++ b/src/imagination/vulkan/pvr_device.h
+@@ -70,6 +70,8 @@ struct pvr_device {
+ 
+    /* Running count of the number of job submissions across all queue. */
+    uint32_t global_cmd_buffer_submit_count;
++   /* Number of queue submissions, for the age of render target data. */
++   uint32_t submit_count;
+ 
+    /* Running count of the number of presentations across all queues. */
+    uint32_t global_queue_present_count;
+diff --git a/src/imagination/vulkan/pvr_rt_dataset.c b/src/imagination/vulkan/pvr_rt_dataset.c
+index 8f110ce7..05a012f0 100644
+--- a/src/imagination/vulkan/pvr_rt_dataset.c
++++ b/src/imagination/vulkan/pvr_rt_dataset.c
+@@ -64,6 +64,14 @@ void pvr_render_target_dataset_destroy(struct pvr_rt_dataset *rt_dataset)
+ {
+    struct pvr_device *device = rt_dataset->device;
+ 
++   while (rt_dataset->next && rt_dataset->next != rt_dataset) {
++      struct pvr_rt_dataset *const other = rt_dataset->next;
++
++      rt_dataset->next = other->next;
++      other->next = NULL;
++      pvr_render_target_dataset_destroy(other);
++   }
++
+    device->ws->ops->render_target_dataset_destroy(rt_dataset->ws_rt_dataset);
+ 
+    pvr_rt_datas_fini(rt_dataset);
+diff --git a/src/imagination/vulkan/pvr_rt_dataset.h b/src/imagination/vulkan/pvr_rt_dataset.h
+index c0e56aaf..0b3d2ce5 100644
+--- a/src/imagination/vulkan/pvr_rt_dataset.h
++++ b/src/imagination/vulkan/pvr_rt_dataset.h
+@@ -54,10 +54,18 @@ struct pvr_rt_dataset {
+ 
+    uint8_t rt_data_idx;
+ 
++   /* Further data sets of the same render target, a ring. NULL when there's only
++    * this one, see pvr_rt_dataset_select().
++    */
++   struct pvr_rt_dataset *next;
++
+    struct {
+       pvr_dev_addr_t mta_dev_addr;
+       pvr_dev_addr_t mlist_dev_addr;
+       pvr_dev_addr_t rgn_headers_dev_addr;
++
++      /* Value of pvr_device::submit_count when it was last used. */
++      uint32_t last_submit;
+    } rt_datas[ROGUE_NUM_RTDATAS];
+ };
+ 
+-- 
+2.53.0
+
