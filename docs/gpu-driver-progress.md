@@ -35,7 +35,9 @@ run (3 s per scene, 68 -> 80 C) with both patches. Stock is one full run on anot
 "now" numbers are from the first build with F16 blending; the final build measured 1.78 / 2.67 / 3.03 ms
 right after vkmark at 80 C (minimum 1.67 / 2.44 / 2.74), so treat them as unchanged.
 
-Patches: `patches/mesa/0011-*.patch` and `patches/linux/0101-*.patch`.
+Patches: `patches/mesa/0011` and `0012`, `patches/linux/0101` to `0104`. The table was measured before
+Mesa 0012 and Linux 0103 and 0104; a full run with those is still to do. Single scenes with them:
+clear 889, cube 823, vertex 607-625 fps.
 
 ## Done
 
@@ -80,7 +82,7 @@ Patches: `patches/mesa/0011-*.patch` and `patches/linux/0101-*.patch`.
     - The first version of the kernel fix still waited in every second frame: the scheduler keeps one
       dependency per fence context, so the ordering fence replaced a real, older one and was then
       waited for. Now the replaced one is remembered and waited for. cube 731 -> 776.
-    - Tested as a separate module (`powervr_dev`), the boot kernel is not changed.
+    - Built into the boot kernel and running.
 
 11. **Only the used texture channels are fetched** (`shrink_smp` in `pco_nir.c`). The driver always asked
     for 4. Eight samples: 1 channel 6.52 -> 5.16 ms, 2 channels 6.67 -> 5.61, 3 channels 7.21 -> 6.45,
@@ -88,7 +90,27 @@ Patches: `patches/mesa/0011-*.patch` and `patches/linux/0101-*.patch`.
 12. Copies are paired across waits, and a constant that needs a copy is copied once. edge 19 -> 17
     groups, phong 37 -> 36.
 
+13. **Vertex shaders** (Mesa 0012): instructions that read vertex inputs are paired, and consecutive output
+    writes become one repeated instruction. phong 51 -> 30 groups, about +2% fps. 70/70 fragment images and two
+    heavy vertex shaders (`vkfs vert=`) identical to the build before; the original driver differs by at most
+    1/255 on those two.
+14. **Tail pointer memory in the system level cache** (Mesa 0012): cube 806 -> 816. The other tiling buffers
+    (vheap, macrotile array, mlist, region headers) make no difference.
+15. **Firmware code and data cached for the MIPS firmware processor** (Linux 0103): idle time between two
+    clears 0.078 -> 0.067 ms. 8 of 8 suspend/resume cycles work.
+16. **No firmware wait for a job of the same queue** (Linux 0104): clear 884 -> 892, cube 808 -> 815,
+    vertex 617 -> 625, the same in both directions of the A/B.
+
 ## Findings
+
+- **The gap in light scenes is a fixed cost per frame** of about 0.15-0.23 ms, not pixel speed. A clear costs
+  0.90 ms of GPU time when nothing else is queued (stock's whole frame is 0.94), but 1.01 ms when jobs follow
+  each other, plus about 0.05 ms idle. `vkclr` shows the same fixed cost of about 0.14 ms at 1280x256, for one
+  image or four in turn.
+- Pixel cost is about 1.0 ns at every size and limited by memory writes (`perfcnt`: write stall 2/3 of the time).
+- An empty geometry job takes 0.1 ms alone and 0.46 ms while pixels are drawn.
+- `vkmark clear` is a transfer job (`vkCmdClearColorImage`), it has no geometry.
+- Stock's headless surface only offers 32-bit formats, so stock does not win by using 16-bit colour.
 
 - **What limits the rest** (firmware trace at three resolutions, `clear` and `cube`):
   - The fixed cost of a pixel job is only 0.03 ms.
@@ -120,13 +142,25 @@ Patches: `patches/mesa/0011-*.patch` and `patches/linux/0101-*.patch`.
 - [x] Images on an sRGB target: 48/48 identical to the original driver.
 - [x] Development probe hooks removed, patches exported, final build rechecked.
 - [ ] Constants loaded per draw in compute shaders with complex control flow: no dedicated test yet.
-- [ ] Boot a kernel with 0101 built in. So far it was only loaded as a module.
+- [x] Boot a kernel with 0101 to 0104 built in.
+- [ ] **Screen stays black after some boots**: the panel ID read fails with -5 (EIO) and the driver picks the
+      init sequence of the wrong controller. 0102 retries 5 times, 20 ms apart, and that was **not enough** on the
+      first boot of 7.3.4-00104 (all 5 failed). Not understood yet. A reboot fixed it once before. Ideas: print the RX register to see what
+      the panel answers, reset the panel again before a retry (but the ER68576 stays dark after a second reset
+      without a power cycle), or fall back to the ER68576 sequence on this board.
+- [ ] Full vkmark run with Mesa 0012 and Linux 0103/0104.
+- [ ] Why a pixel job is 0.1 ms slower when others are queued, and the remaining idle gap.
+- [ ] Hardware clear instead of a clear shader for render passes: a prototype gave +1-2%. Not kept: it is unclear
+      whether a partial render keeps its contents with the background object's tag disabled.
 - [ ] 16-bit math where a shader allows it (`RelaxedPrecision`). Likely what stock does in blur (not
       checked), but vkmark's shaders don't ask for it, so it would not be correct to do it there.
 - [ ] Compare and select in one group (cel uses two in several places).
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
 
 ## Failed or dropped
+
+- No effect on speed: huge pages for GPU memory, bypassing the system level cache for big buffers, image stride,
+  `ISP_CTL` differences to stock. The DRAM arbiter (NSI) registers hold the values U-Boot sets.
 
 - First version of the F16SOP pass was fast but **wrong**: the source colour was always 0. Mesa emits
   an unused "upper source" byte in every group, which these F16SOP forms do not have, so the result
@@ -146,6 +180,9 @@ Patches: `patches/mesa/0011-*.patch` and `patches/linux/0101-*.patch`.
 
 - `tools/gpu/vkfs.c`: times a full-screen pass with any fragment shader and dumps the image, used to
   compare two driver builds bit by bit.
+- `tools/gpu/perfcnt.c`: GPU hardware counters from /dev/mem (`fixed <ms>`, `sweep <ms> [block]`). Needs
+  `echo on > /sys/bus/platform/devices/1800000.gpu/power/control`.
+- `tools/gpu/vkclr.c`: time per clear on the transfer queue, by size, image count and batch.
 - `tools/gpu/vkpass.c`: cost of a full-screen pass. vkmark 2025.01 headless for whole scenes.
 - `tools/gpu/vkdep.c`: dependencies between submissions, fragment -> vertex.
 - The patched kernel driver as a module, without touching the boot kernel (only until the next reboot):

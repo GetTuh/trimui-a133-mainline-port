@@ -2,7 +2,7 @@
 // instruction costs and to compare the output of two driver builds bit by bit.
 // Interface: location 0 = vec2 uv, set 0 binding 0 = sampler2D (256x256 pattern, linear filter),
 // binding 1 = uniform block of 16 vec4 (value[i] = i * 0.37 + 0.1).
-// Usage: vkfs frag=<file.spv> [w=720] [h=1280] [reps=30] [draws=1] [blend=0..8] [under=0|1] [mask=15] [out=<raw rgba file>] [ref=<raw file>]
+// Usage: vkfs frag=<file.spv> [vert=<file.spv>] [w=720] [h=1280] [reps=30] [draws=1] [blend=0..8] [under=0|1] [mask=15] [out=<raw rgba file>] [ref=<raw file>]
 // ref= compares every rendered frame with that file and reports the number of frames that differ.
 #include <stdio.h>
 #include <stdlib.h>
@@ -153,7 +153,7 @@ int main(int argc, char **argv)
 	CHECK(vkCreateSampler(dev, &sci, NULL, &smp));
 	VkDescriptorSetLayoutBinding b[2] = {
 		{ 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, NULL },
-		{ 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, NULL } };
+		{ 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_VERTEX_BIT, NULL } };
 	VkDescriptorSetLayoutCreateInfo dslci = { .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
 		.bindingCount = 2, .pBindings = b };
 	VkDescriptorSetLayout dsl;
@@ -198,6 +198,15 @@ int main(int argc, char **argv)
 
 	VkShaderModuleCreateInfo smci = { .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
 		.codeSize = rot ? sizeof(lin_rot_vert) : sizeof(lin_vert), .pCode = rot ? lin_rot_vert : lin_vert };
+	const char *vpath = arg(argc, argv, "vert", NULL);
+	static uint32_t vcode[65536];
+	if (vpath) {
+		FILE *vf = fopen(vpath, "rb");
+		if (!vf) { perror(vpath); return 1; }
+		smci.codeSize = fread(vcode, 1, sizeof(vcode), vf);
+		smci.pCode = vcode;
+		fclose(vf);
+	}
 	VkShaderModule vs, fs;
 	CHECK(vkCreateShaderModule(dev, &smci, NULL, &vs));
 	smci.codeSize = codesz;
