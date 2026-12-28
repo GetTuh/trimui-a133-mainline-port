@@ -12,6 +12,7 @@ if [ -e $Z ] && ! grep -q zram0 /proc/swaps; then
 	echo lz4 > $Z/comp_algorithm; echo 512M > $Z/disksize
 	mkswap /dev/zram0 > /dev/null && swapon -p 100 /dev/zram0 && { echo 100 > /proc/sys/vm/swappiness; echo 0 > /proc/sys/vm/page-cluster; }
 fi
+rm -f /tmp/es-hold	# /tmp is on the card, and tsp-stop.sh leaves this file
 R=/mnt/os/root; quick=0; opt=
 volume() {	# Like Knulli's S31emulationstation: the saved volume, once the menu is ready
 	i=0; while [ ! -e $R/tmp/emulationstation.ready ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done

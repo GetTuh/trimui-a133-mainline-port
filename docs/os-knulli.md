@@ -103,7 +103,10 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
   own `upper-<name>` for changes; `userdata` (games, settings, saves) is shared. Without the file `system`, the ready-made image is used.
   If the menu ends 3 times in a row, `tsp-autostart.sh` renames `system` to `system.failed`, keeps the log in `es-failed.log` and
   reboots into the ready-made image. Tested with a broken image. It doesn't notice a system that hangs: delete `system` over SSH.
-- Status 2026-12-28: configured, first build running.
+- After changing a package: `sh os/knulli/build.sh src <mesa> rebuild <package>...`. A plain Buildroot rebuild leaves old copies in the image,
+  because every package keeps its own copy of what it depends on (found with `mesa-powervr`: new driver built, old one in the image).
+- **Restarts and turning off** left the card's file systems unclean every time ("recovery complete" at each start): init's `umount -a` runs
+  while the menu, sound and swap still use them. `os/tsp-stop.sh` (inittab `::shutdown:`) ends those first. Clean since then.
 
 ## To check
 
