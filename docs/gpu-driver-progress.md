@@ -17,27 +17,27 @@ correctness suite passes.
 
 | vkmark, 1280x720 headless, fps | open, start | open, now | stock | now vs stock |
 |---|---|---|---|---|
-| clear | 606 | 861 | 1066 | 81% |
-| vertex | 391 | 601 | 663 | 91% |
-| texture anisotropy=16 | 373 | 551 | 633 | 87% |
-| shading gouraud | | 466 | 523 | 89% |
-| shading blinn-phong-inf | | 402 | 518 | 78% |
-| shading phong | 126 | 301 | 422 | 71% |
-| shading cel | | 277 | 386 | 72% |
-| effect2d edge | | 265 | 329 | 81% |
-| effect2d blur | 47 | 83 | 121 | 69% |
-| desktop | 216 | 347 | 376 | 92% |
-| cube | | 772 | 874 | 88% |
-| **total score** | **267** | **469** | **554** | **85%** |
+| clear | 606 | 1014 | 1066 | 95% |
+| vertex | 391 | 630 | 663 | 95% |
+| texture |  | 616 | 640 | 96% |
+| texture anisotropy=16 | 373 | 590 | 633 | 93% |
+| shading gouraud |  | 490 | 523 | 94% |
+| shading blinn-phong-inf |  | 467 | 518 | 90% |
+| shading phong | 126 | 357 | 422 | 85% |
+| shading cel |  | 336 | 386 | 87% |
+| effect2d edge |  | 268 | 329 | 81% |
+| effect2d blur | 47 | 92 | 121 | 76% |
+| desktop | 216 | 354 | 376 | 94% |
+| cube |  | 831 | 874 | 95% |
+| **total score** | **267** | **513** | **554** | **93%** |
 
-**Stock is not beaten**, except for the plain texture pass, which is about equal. "Now" is one full vkmark
-run (3 s per scene, 68 -> 80 C) with both patches. Stock is one full run on another unit. The vkpass
-"now" numbers are from the first build with F16 blending; the final build measured 1.78 / 2.67 / 3.03 ms
-right after vkmark at 80 C (minimum 1.67 / 2.44 / 2.74), so treat them as unchanged.
+**Stock is not beaten**, except for the plain texture pass, which is about equal. "Now" is one full run of vkmark's
+default list (13 scenes with `vertex` twice, 10 s each, 68 -> 84 C) with Mesa 0019, Linux 0104 and `cpufreq.sh`.
+Earlier full runs: 469, then 499 with Mesa 0016. Stock is one full run on another unit. About 1-2% of the gain in
+light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
+rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` and `0012`, `patches/linux/0101` to `0104`. The table was measured before
-Mesa 0012 and Linux 0103 and 0104; a full run with those is still to do. Single scenes with them:
-clear 889, cube 823, vertex 607-625 fps.
+Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
 
 ## Done
 
@@ -101,6 +101,27 @@ clear 889, cube 823, vertex 607-625 fps.
 16. **No firmware wait for a job of the same queue** (Linux 0104): clear 884 -> 892, cube 808 -> 815,
     vertex 617 -> 625, the same in both directions of the A/B.
 
+17. **`max(x, 0)` folded into the multiply-add that computes x** (Mesa 0013): phong 296 -> 304, cel 271 -> 276,
+    blinn-phong 397 -> 414. 72/72 images identical.
+18. **Shared texture coordinates calculated in place** (0014): blur 84 -> 92, 59 -> 55 groups. **Constants split
+    before the last optimization round** (0015): cel 276 -> 280, 43 -> 40 groups.
+19. **383 KB of needless memory clearing per transfer job removed** (0016), found with `perf`. A queued 1280x720
+    clear takes 0.95 instead of 1.07 ms, vkmark clear 883 -> 967. This was the "0.1 ms slower when others are
+    queued": CPU memory traffic slows the GPU down.
+20. **Pixel merging** (0017) was always switched off. phong 303 -> 349, cel 282 -> 325, blinn-phong 413 -> 450.
+    16 images of an indexed mesh with small triangles (`pmcmp.sh`: flat and smooth inputs, derivatives, textures,
+    discard, blending) are bit-identical. Still off with multisampling and fragment atomics: not tested.
+    Occlusion queries with it are not tested either.
+21. **Framebuffer reads fold into the unpack across other instructions** (0018): 13 -> 11 groups in blending over
+    RGBA8. No measurable change in `desktop`. 60 blend images identical (`blcmp.sh`).
+22. **Headless swapchains return the image that was presented first** (0019). Before, an image that was still being
+    rendered was often returned, so vertex work had to wait for it. cube +2%, clear +1.5%, others about +1%.
+    **Only for headless swapchains**: this removes a distortion of the benchmark, games on the screen don't gain.
+23. **At most one CPU clock change per 10 ms** (`rootfs/etc/cpufreq.sh`, default 1 ms). Light scenes caused 500
+    changes per second. clear 987 -> 1015, cube 820 -> 833. Any fixed clock gives the same gain, even 816 MHz,
+    so it's the changes that cost, not the speed. Applies to everything, not only to the GPU. It's a system
+    setting, not part of the driver.
+
 ## Findings
 
 - **The gap in light scenes is a fixed cost per frame** of about 0.15-0.23 ms, not pixel speed. A clear costs
@@ -131,6 +152,13 @@ clear 889, cube 823, vertex 607-625 fps.
 - **Clocks are the same** (open 696 MHz, stock 702 MHz), so the whole gap is software.
 - Constants that are not in the constant table are loaded again for each use (0.8 four times in phong).
 
+- **Varyings**: the first one costs 0.23 ms per frame in the mesh scenes, no matter how many components or whether
+  it is flat, each further component about 0.04 ms. The interpolation itself is free. Vertex shading costs next
+  to nothing there (a trivial vertex shader gives the same fps).
+- **Memory setup is the same as on stock**: DRAM 792 MHz, memory bus registers; refresh timing fits the chip (180 ns
+  every 3.9 us). The other DRAM controller timings of stock are not known.
+- Fewer system calls would not help: 100 extra ones per submission don't make cube or clear slower.
+
 ## To check next
 
 - [x] Uniform buffers in shared registers. [x] Tile buffer copies. [x] Fences. [x] F16 blending.
@@ -148,8 +176,10 @@ clear 889, cube 823, vertex 607-625 fps.
       first boot of 7.3.4-00104 (all 5 failed). Not understood yet. A reboot fixed it once before. Ideas: print the RX register to see what
       the panel answers, reset the panel again before a retry (but the ER68576 stays dark after a second reset
       without a power cycle), or fall back to the ER68576 sequence on this board.
-- [ ] Full vkmark run with Mesa 0012 and Linux 0103/0104.
-- [ ] Why a pixel job is 0.1 ms slower when others are queued, and the remaining idle gap.
+- [x] Full vkmark run with Mesa 0012 and Linux 0103/0104.
+- [x] Why a pixel job is 0.1 ms slower when others are queued (19, 23).
+- [ ] Pixel merging with multisampling, fragment atomics and occlusion queries.
+- [ ] Math on uniforms only (light * material) once per draw instead of per pixel.
 - [ ] Hardware clear instead of a clear shader for render passes: a prototype gave +1-2%. Not kept: it is unclear
       whether a partial render keeps its contents with the background object's tag disabled.
 - [ ] 16-bit math where a shader allows it (`RelaxedPrecision`). Likely what stock does in blur (not
@@ -171,6 +201,9 @@ clear 889, cube 823, vertex 607-625 fps.
 - **A complex operation (rcp, rsqrt, log, exp) and a MAD in one group**, as the manual allows on some cores. In
   phase 1 the complex result never arrives, in phase 0 the MAD result is garbage. This core seems to use the same
   multipliers for both. Dropped.
+- Merging interpolations of several varyings into one instruction: no gain (phong 305 vs 305).
+- Firmware contexts and render target data cached for the firmware processor: under 1% (cube 816 -> 822, within
+  noise), and stale cache lines would have to be ruled out.
 - Tiles in flight (`ISP_CTL.PIPE_NUM` 0-15): no effect at all.
 - CPU governor `performance`: 1-4 % more fps. Not worth the heat, left at `schedutil`.
 - Random opcode search for U8MAD (4500 probes) found nothing: the last two extension flags were never
@@ -187,4 +220,8 @@ clear 889, cube 823, vertex 607-625 fps.
 - `tools/gpu/vkdep.c`: dependencies between submissions, fragment -> vertex.
 - The patched kernel driver as a module, without touching the boot kernel (only until the next reboot):
   `sh /root/gpudrv.sh dev /root/powervr_dev.ko` on the console, `sh /root/gpudrv.sh orig` to go back.
+- `tools/gpu/pmcmp.sh`, `blcmp.sh`: compare mesh and blend images of two drivers. `vkfs mesh=<cols>x<rows>` draws an
+  indexed grid (shaders `mesh.vert`, `m_*.frag`).
+- `tools/gpu/fwtrace.sh`, `fwtrace_jobs.py`: firmware trace of a vkmark scene, and when each job was kicked, unblocked
+  and started.
 - `PCO_DEBUG=no_pair` turns pairing off, `no_ubo_push`, `no_pixout`, `no_sop` the other changes.

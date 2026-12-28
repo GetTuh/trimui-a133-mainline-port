@@ -3,6 +3,7 @@
 // Interface: location 0 = vec2 uv, set 0 binding 0 = sampler2D (256x256 pattern, linear filter),
 // binding 1 = uniform block of 16 vec4 (value[i] = i * 0.37 + 0.1).
 // Usage: vkfs frag=<file.spv> [vert=<file.spv>] [w=720] [h=1280] [reps=30] [draws=1] [blend=0..8] [under=0|1] [mask=15] [out=<raw rgba file>] [ref=<raw file>]
+// mesh=<cols>x<rows> draws an indexed grid instead of one triangle (vert= gets the vertex number of the grid).
 // ref= compares every rendered frame with that file and reports the number of frames that differ.
 #include <stdio.h>
 #include <stdlib.h>
@@ -329,6 +330,30 @@ int main(int argc, char **argv)
 	}
 	CHECK(vkEndCommandBuffer(cmds[0]));
 
+	/* grid mesh: neighbouring triangles share their vertices */
+	int mc = 0, mr_ = 0;
+	uint32_t icount = 0;
+	VkBuffer ibuf = VK_NULL_HANDLE;
+	if (sscanf(arg(argc, argv, "mesh", ""), "%dx%d", &mc, &mr_) == 2) {
+		VkBufferCreateInfo bci = { .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = mc * mr_ * 24,
+			.usage = VK_BUFFER_USAGE_INDEX_BUFFER_BIT };
+		VkDeviceMemory im; VkMemoryRequirements mr; uint32_t *p;
+		CHECK(vkCreateBuffer(dev, &bci, NULL, &ibuf));
+		vkGetBufferMemoryRequirements(dev, ibuf, &mr);
+		VkMemoryAllocateInfo mai = { .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = mr.size,
+			.memoryTypeIndex = mem_type(mr.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT) };
+		CHECK(vkAllocateMemory(dev, &mai, NULL, &im));
+		CHECK(vkBindBufferMemory(dev, ibuf, im, 0));
+		CHECK(vkMapMemory(dev, im, 0, VK_WHOLE_SIZE, 0, (void **)&p));
+		for (int y = 0; y < mr_; y++)
+			for (int x = 0; x < mc; x++) {
+				uint32_t a = y * (mc + 1) + x, b_ = a + 1, c = a + mc + 1, d = c + 1;
+				uint32_t v[6] = { a, b_, c, c, b_, d };
+				memcpy(p + icount, v, sizeof(v));
+				icount += 6;
+			}
+	}
+
 	/* the timed command buffer: `batch` render passes of `draws` full-screen draws each */
 	CHECK(vkBeginCommandBuffer(cmds[1], &(VkCommandBufferBeginInfo){ .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO }));
 	VkClearValue cv = { .color = { .float32 = { 0, 0, 0, 1 } } };
@@ -343,8 +368,14 @@ int main(int argc, char **argv)
 		vkCmdBindPipeline(cmds[1], VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
 		if (!src_none)
 			vkCmdBindDescriptorSets(cmds[1], VK_PIPELINE_BIND_POINT_GRAPHICS, pl, 0, 1, &ds, 0, NULL);
-		for (int d = 0; d < draws; d++)
-			vkCmdDraw(cmds[1], 3, 1, 0, 0);
+		if (ibuf)
+			vkCmdBindIndexBuffer(cmds[1], ibuf, 0, VK_INDEX_TYPE_UINT32);
+		for (int d = 0; d < draws; d++) {
+			if (ibuf)
+				vkCmdDrawIndexed(cmds[1], icount, 1, 0, 0, 0);
+			else
+				vkCmdDraw(cmds[1], 3, 1, 0, 0);
+		}
 		vkCmdEndRenderPass(cmds[1]);
 	}
 	CHECK(vkEndCommandBuffer(cmds[1]));

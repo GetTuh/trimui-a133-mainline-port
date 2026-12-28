@@ -1,0 +1,29 @@
+From 2b5033cae9277d3564b5e8ae7a67a3e322838a33 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 05:35:42 +0000
+Subject: [PATCH 15/19] pco: Split constants before the last optimization round
+
+Selects between equal components of different constant vectors were kept.
+cel 43 -> 40 groups, 276 -> 280 fps.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_nir.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/src/imagination/pco/pco_nir.c b/src/imagination/pco/pco_nir.c
+index 32f37720..9657cd12 100644
+--- a/src/imagination/pco/pco_nir.c
++++ b/src/imagination/pco/pco_nir.c
+@@ -1165,6 +1165,8 @@ void pco_lower_nir(pco_ctx *ctx, nir_shader *nir, pco_data *data)
+                nir);
+    }
+ 
++   /* Equal components of different vectors aren't recognised as equal. */
++   NIR_PASS(_, nir, nir_lower_load_const_to_scalar);
+    pco_nir_opt(ctx, nir, data, true);
+ 
+    if (pco_should_print_nir(nir)) {
+-- 
+2.53.0
+

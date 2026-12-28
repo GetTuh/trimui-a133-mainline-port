@@ -1,0 +1,54 @@
+From 254656b9b9da32d58efa27d80ab98fd0ced8527a Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 05:49:22 +0000
+Subject: [PATCH 17/19] pvr: Enable pixel merging for single sampled renders
+
+It was always off, so the pixels of small triangles used mostly empty
+shader tasks. 16 images of an indexed mesh with small triangles (flat and
+smooth inputs, derivatives, textures, discard, blending) are bit-identical
+with and without it. Still off with multisampling and fragment atomics,
+which are not tested.
+
+phong 304 -> 349 fps, cel 281 -> 325, blinn-phong-inf 413 -> 450.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/vulkan/pvr_arch_cmd_buffer.c | 7 +++++--
+ src/imagination/vulkan/pvr_arch_job_render.c | 3 ++-
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/src/imagination/vulkan/pvr_arch_cmd_buffer.c b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
+index 56d103f2..87ce701d 100644
+--- a/src/imagination/vulkan/pvr_arch_cmd_buffer.c
++++ b/src/imagination/vulkan/pvr_arch_cmd_buffer.c
+@@ -2073,8 +2073,11 @@ static VkResult pvr_sub_cmd_gfx_job_init(const struct pvr_device_info *dev_info,
+       job->run_frag = true;
+    }
+ 
+-   /* TODO: Enable pixel merging when it's safe to do. */
+-   job->disable_pixel_merging = true;
++   /* Pixels of neighbouring triangles share shader tasks. Single sampled images
++    * are the same with and without it, including derivatives and flat inputs.
++    * TODO: Check multisampling and atomics (see the job submission).
++    */
++   job->disable_pixel_merging = job->samples > VK_SAMPLE_COUNT_1_BIT;
+ 
+    return VK_SUCCESS;
+ }
+diff --git a/src/imagination/vulkan/pvr_arch_job_render.c b/src/imagination/vulkan/pvr_arch_job_render.c
+index 9707c9a2..876ea5fe 100644
+--- a/src/imagination/vulkan/pvr_arch_job_render.c
++++ b/src/imagination/vulkan/pvr_arch_job_render.c
+@@ -1353,7 +1353,8 @@ pvr_frag_state_flags_init(const struct pvr_render_job *const job,
+       .use_single_core = job->frag_uses_atomic_ops,
+       .get_vis_results = job->get_vis_results,
+       .has_spm_scratch_buffer = job->requires_spm_scratch_buffer,
+-      .disable_pixel_merging = job->disable_pixel_merging,
++      .disable_pixel_merging =
++         job->disable_pixel_merging || job->frag_uses_atomic_ops,
+    };
+ }
+ 
+-- 
+2.53.0
+

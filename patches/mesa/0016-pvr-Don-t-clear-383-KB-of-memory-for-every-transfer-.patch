@@ -1,0 +1,43 @@
+From ffe5ec59dd3b0adb5787c90a8760e47f1da885f7 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 05:40:00 +0000
+Subject: [PATCH 16/19] pvr: Don't clear 383 KB of memory for every transfer
+ job
+
+All 16 prepares were zeroed on the stack, and the one that is used was
+zeroed again. The writes went to memory while the previous job was still
+rendering and slowed it down by about 0.1 ms.
+
+Queued 1280x720 clears 1.07 -> 0.95 ms, 1280x256 0.474 -> 0.370 ms,
+vkmark clear 883 -> 967 fps.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/vulkan/pvr_arch_job_transfer.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/imagination/vulkan/pvr_arch_job_transfer.c b/src/imagination/vulkan/pvr_arch_job_transfer.c
+index 740d0877..053177a8 100644
+--- a/src/imagination/vulkan/pvr_arch_job_transfer.c
++++ b/src/imagination/vulkan/pvr_arch_job_transfer.c
+@@ -6030,11 +6030,16 @@ static VkResult pvr_queue_transfer(struct pvr_transfer_ctx *ctx,
+ {
+    struct pvr_transfer_prep_data *prep_data = NULL;
+    struct pvr_transfer_prep_data *prev_prep_data;
+-   struct pvr_transfer_submit submit = { 0U };
++   struct pvr_transfer_submit submit;
+    bool finished = false;
+    uint32_t pass = 0U;
+    VkResult result;
+ 
++   /* The prepares are big and cleared one by one below. Clearing all of them for
++    * every transfer takes enough memory bandwidth to slow down the GPU.
++    */
++   submit.prep_count = 0U;
++
+    /* Transfer queue might decide to do a blit in multiple passes. When the
+     * prepare doesn't set the finished flag this code will keep calling the
+     * prepare with increasing pass. If queued transfers are submitted from
+-- 
+2.53.0
+

@@ -1,0 +1,279 @@
+From a286c414397985fa005d67dcfcab6242b4a866a6 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 05:26:09 +0000
+Subject: [PATCH 13/19] pco: Fold max(x, 0) into the multiply-add that computes
+ x
+
+The test and the zero come for free in phase 2, and the other multiply-add
+of the group can still be used.
+
+phong 296 -> 304 fps, cel 271 -> 276, blinn-phong-inf 397 -> 414.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_map.py    | 68 ++++++++++++++++++++++++++
+ src/imagination/pco/pco_ops.py    |  4 ++
+ src/imagination/pco/pco_pair.c    | 81 ++++++++++++++++++++++++++++---
+ src/imagination/pco/pco_post_ra.c |  2 +
+ 4 files changed, 148 insertions(+), 7 deletions(-)
+
+diff --git a/src/imagination/pco/pco_map.py b/src/imagination/pco/pco_map.py
+index a5561ef8..47c67570 100644
+--- a/src/imagination/pco/pco_map.py
++++ b/src/imagination/pco/pco_map.py
+@@ -3268,6 +3268,74 @@ group_map(O_FMAD2,
+    ]
+ )
+ 
++group_map(O_FMAD_POS,
++   hdr=(I_IGRP_HDR_MAIN, [
++      ('oporg', 'p0_p2'),
++      ('olchk', OM_OLCHK),
++      ('w1p', False),
++      ('w0p', True),
++      ('cc', OM_EXEC_CND),
++      ('end', OM_END),
++      ('atom', OM_ATOM),
++      ('rpt', OM_RPT)
++   ]),
++   enc_ops=[
++      ('0', O_FMAD, ['ft0'], [SRC(0), SRC(1), SRC(2)]),
++      ('2_tst', O_TST, ['ftt', '_'], ['is1', '_'], [(OM_TST_OP_MAIN, 'gzero'), (OM_TST_TYPE_MAIN, 'f32')]),
++      ('2_pck', O_PCK, ['ft2'], ['_'], [(OM_PCK_FMT, 'zero')]),
++      ('2_mov', O_MOVC, [DEST(0), '_'], ['ftt', 'ft0', 'is4', '_', '_'])
++   ],
++   srcs=[
++      ('s[0]', ('0', SRC(0)), 's0'),
++      ('s[1]', ('0', SRC(1)), 's1'),
++      ('s[2]', ('0', SRC(2)), 's2'),
++   ],
++   iss=[
++      ('is[1]', 'ft0'),
++      ('is[4]', 'ft2'),
++   ],
++   dests=[
++      ('w[0]', ('2_mov', DEST(0)), 'w0'),
++   ]
++)
++
++group_map(O_FMAD2_POS,
++   hdr=(I_IGRP_HDR_MAIN, [
++      ('oporg', 'p0_p1_p2'),
++      ('olchk', OM_OLCHK),
++      ('w1p', True),
++      ('w0p', True),
++      ('cc', OM_EXEC_CND),
++      ('end', OM_END),
++      ('atom', OM_ATOM),
++      ('rpt', OM_RPT)
++   ]),
++   enc_ops=[
++      ('0', O_FMAD, ['ft0'], [SRC(0), SRC(1), SRC(2)]),
++      ('1', O_FMAD, ['ft1'], [SRC(3), SRC(4), SRC(5)], [(OM_SAT, OM_SAT1)]),
++      ('2_tst', O_TST, ['ftt', '_'], ['is1', '_'], [(OM_TST_OP_MAIN, 'gzero'), (OM_TST_TYPE_MAIN, 'f32')]),
++      ('2_pck', O_PCK, ['ft2'], ['_'], [(OM_PCK_FMT, 'zero')]),
++      ('2_mov', O_MOVC, [DEST(0), DEST(1)], ['ftt', 'ft0', 'is4', 'ft1', 'is5'])
++   ],
++   srcs=[
++      ('s[0]', ('0', SRC(0)), 's0'),
++      ('s[1]', ('0', SRC(1)), 's1'),
++      ('s[2]', ('0', SRC(2)), 's2'),
++      ('s[3]', ('1', SRC(0)), 's3'),
++      ('s[4]', ('1', SRC(1)), 's4'),
++      ('s[5]', ('1', SRC(2)), 's5'),
++   ],
++   iss=[
++      ('is[1]', 'ft0'),
++      ('is[4]', 'ft2'),
++      ('is[5]', 'ft1'),
++   ],
++   dests=[
++      ('w[0]', ('2_mov', DEST(0)), 'w0'),
++      ('w[1]', ('2_mov', DEST(1)), 'w1'),
++   ]
++)
++
+ group_map(O_UVSW_WRITE,
+    hdr=(I_IGRP_HDR_MAIN, [
+       ('oporg', 'be'),
+diff --git a/src/imagination/pco/pco_ops.py b/src/imagination/pco/pco_ops.py
+index b7068f03..89b5f5d0 100644
+--- a/src/imagination/pco/pco_ops.py
++++ b/src/imagination/pco/pco_ops.py
+@@ -532,6 +532,10 @@ O_MBYP2 = hw_op('mbyp2', OM_ALU, 2, 2, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
+ # Two independent fmads issued in phases 0 and 1 of the same instruction group.
+ O_FMAD2 = hw_op('fmad2', OM_ALU + [OM_SAT, OM_SAT1], 2, 6, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG, RM_FLR], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG, RM_FLR]])
+ 
++# As above, but with max(result, 0) for the first (or only) fmad.
++O_FMAD_POS = hw_op('fmad.pos', OM_ALU, 1, 3, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG, RM_FLR]])
++O_FMAD2_POS = hw_op('fmad2.pos', OM_ALU + [OM_SAT, OM_SAT1], 2, 6, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG, RM_FLR], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG, RM_FLR]])
++
+ # 16-bit float sums of products.
+ O_SOP_F16 = hw_op('sop.f16', OM_ALU + [OM_SAT], 1, 3)
+ O_SOP_F16_A = hw_op('sop.f16.a', OM_ALU + [OM_SAT], 1, 3)
+diff --git a/src/imagination/pco/pco_pair.c b/src/imagination/pco/pco_pair.c
+index ed60db45..6265a30e 100644
+--- a/src/imagination/pco/pco_pair.c
++++ b/src/imagination/pco/pco_pair.c
+@@ -35,12 +35,13 @@ struct pair_def {
+ struct mad_srcs {
+    pco_ref src[3];
+    bool sat;
++   bool pos; /** max(result, 0), only possible in phase 0. */
+ };
+ 
+ static inline bool is_plain_alu(pco_instr *instr)
+ {
+    if (instr->op != PCO_OP_FADD && instr->op != PCO_OP_FMUL &&
+-       instr->op != PCO_OP_FMAD) {
++       instr->op != PCO_OP_FMAD && instr->op != PCO_OP_FMAD_POS) {
+       return false;
+    }
+ 
+@@ -88,10 +89,12 @@ static bool can_pair(pco_instr *instr)
+ /** Expresses an instruction as an (exactly equivalent) fmad. */
+ static bool to_mad(pco_instr *instr, struct mad_srcs *mad)
+ {
+-   mad->sat = pco_instr_get_sat(instr);
++   mad->pos = instr->op == PCO_OP_FMAD_POS;
++   mad->sat = !mad->pos && pco_instr_get_sat(instr);
+ 
+    switch (instr->op) {
+    case PCO_OP_FMAD:
++   case PCO_OP_FMAD_POS:
+       for (unsigned s = 0; s < 3; ++s)
+          mad->src[s] = instr->src[s];
+       return true;
+@@ -205,8 +208,11 @@ emit_pair(pco_func *func, pco_instr *at, pco_instr *a, pco_instr *b)
+    if (!to_mad(a, &ma) || !to_mad(b, &mb))
+       return NULL;
+ 
+-   if (!legalize_mad(a, &ma, 0) || !legalize_mad(b, &mb, 1)) {
+-      if (!legalize_mad(b, &mb, 0) || !legalize_mad(a, &ma, 1))
++   if (ma.pos && mb.pos)
++      return NULL;
++
++   if (mb.pos || !legalize_mad(a, &ma, 0) || !legalize_mad(b, &mb, 1)) {
++      if (ma.pos || !legalize_mad(b, &mb, 0) || !legalize_mad(a, &ma, 1))
+          return NULL;
+ 
+       SWAP(a, b);
+@@ -214,6 +220,19 @@ emit_pair(pco_func *func, pco_instr *at, pco_instr *a, pco_instr *b)
+    }
+ 
+    pco_builder bld = pco_builder_create(func, pco_cursor_before_instr(at));
++   if (ma.pos) {
++      return pco_fmad2_pos(&bld,
++                           a->dest[0],
++                           b->dest[0],
++                           ma.src[0],
++                           ma.src[1],
++                           ma.src[2],
++                           mb.src[0],
++                           mb.src[1],
++                           mb.src[2],
++                           .sat1 = mb.sat);
++   }
++
+    return pco_fmad2(&bld,
+                     a->dest[0],
+                     b->dest[0],
+@@ -323,7 +342,8 @@ static bool fit_srcs(pco_func *func, pco_block *block)
+    bool progress = false;
+ 
+    pco_foreach_instr_in_block (instr, block) {
+-      if ((instr->op != PCO_OP_FMUL && instr->op != PCO_OP_FMAD) ||
++      if ((instr->op != PCO_OP_FMUL && instr->op != PCO_OP_FMAD &&
++           instr->op != PCO_OP_FMAD_POS) ||
+           !can_pair(instr) || instr->src[0].flr || instr->src[1].flr ||
+           srcs_fit(instr)) {
+          continue;
+@@ -400,8 +420,31 @@ bool pco_pair_alu(pco_shader *shader)
+    return progress;
+ }
+ 
++/** The x of a max(x, 0), or a null reference. */
++static pco_ref max_zero_src(pco_instr *instr)
++{
++   if (instr->op != PCO_OP_MAX || pco_instr_get_rpt(instr) > 1 ||
++       pco_instr_get_tst_type_main(instr) != PCO_TST_TYPE_MAIN_F32 ||
++       pco_instr_get_exec_cnd(instr) != PCO_EXEC_CND_E1_ZX ||
++       pco_instr_get_olchk(instr) || pco_instr_get_end(instr) ||
++       pco_instr_get_atom(instr) || !pco_ref_is_ssa(instr->dest[0])) {
++      return pco_ref_null();
++   }
++
++   for (unsigned s = 0; s < 2; ++s) {
++      if (pco_ref_is_ssa(instr->src[s]) &&
++          !pco_ref_has_mods_set(instr->src[s]) &&
++          pco_refs_are_equal(instr->src[!s], pco_zero, false)) {
++         return instr->src[s];
++      }
++   }
++
++   return pco_ref_null();
++}
++
+ /**
+- * \brief Folds fadd.sat(x, 0) into the instruction that computes x.
++ * \brief Folds fadd.sat(x, 0) and max(x, 0) into the instruction that computes
++ * x.
+  *
+  * \param[in,out] shader PCO shader.
+  * \return True if the pass made progress.
+@@ -439,6 +482,30 @@ bool pco_fold_sat(pco_shader *shader)
+             writes[pdest->val] = instr;
+          }
+ 
++         pco_ref pos_src = max_zero_src(instr);
++         if (!pco_ref_is_null(pos_src)) {
++            pco_instr *def = writes[pos_src.val];
++            struct mad_srcs mad;
++            if (!def || uses[pos_src.val] != 1 || !can_pair(def) ||
++                def->op == PCO_OP_FMAD_POS || pco_instr_get_sat(def) ||
++                def->parent_block != instr->parent_block ||
++                !to_mad(def, &mad)) {
++               continue;
++            }
++
++            pco_builder b =
++               pco_builder_create(func, pco_cursor_before_instr(def));
++            writes[instr->dest[0].val] = pco_fmad_pos(&b,
++                                                      instr->dest[0],
++                                                      mad.src[0],
++                                                      mad.src[1],
++                                                      mad.src[2]);
++            pco_instr_delete(def);
++            pco_instr_delete(instr);
++            progress = true;
++            continue;
++         }
++
+          if (instr->op != PCO_OP_FADD || !is_plain_alu(instr) ||
+              !pco_instr_get_sat(instr) || !pco_ref_is_ssa(instr->dest[0]) ||
+              !pco_ref_is_ssa(instr->src[0]) ||
+@@ -449,7 +516,7 @@ bool pco_fold_sat(pco_shader *shader)
+ 
+          pco_instr *def = writes[instr->src[0].val];
+          if (!def || uses[instr->src[0].val] != 1 || !is_plain_alu(def) ||
+-             pco_instr_get_sat(def) ||
++             def->op == PCO_OP_FMAD_POS || pco_instr_get_sat(def) ||
+              def->parent_block != instr->parent_block) {
+             continue;
+          }
+diff --git a/src/imagination/pco/pco_post_ra.c b/src/imagination/pco/pco_post_ra.c
+index 7c84a960..03f9a834 100644
+--- a/src/imagination/pco/pco_post_ra.c
++++ b/src/imagination/pco/pco_post_ra.c
+@@ -97,6 +97,8 @@ static bool is_transparent(pco_instr *instr)
+    case PCO_OP_FMUL:
+    case PCO_OP_FMAD:
+    case PCO_OP_FMAD2:
++   case PCO_OP_FMAD_POS:
++   case PCO_OP_FMAD2_POS:
+    case PCO_OP_FRCP:
+    case PCO_OP_FRSQ:
+    case PCO_OP_FLOG:
+-- 
+2.53.0
+
