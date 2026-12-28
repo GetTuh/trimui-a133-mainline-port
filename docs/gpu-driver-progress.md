@@ -160,6 +160,37 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0105`.
   354 -> 372 fps. New test shader `tools/gpu/cmpzero.frag`. It and `minmax` caught two compiler aborts in the first
   versions, both fixed. With `pvr_link_coords=false`: 78/78 fragment, 16 mesh, 60/60 blend images identical, suite passes.
 
+## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
+
+- **vkmark's fps are too high for stock.** The stock driver lets about 180 frames queue up, and vkmark counts frames when
+  they are submitted. `tools/gpu/backlog.c` (LD_PRELOAD) measures how long the GPU still works after a scene ends:
+
+| fps, 10 s per scene | stock, counted | stock, really drawn |
+|---|---|---|
+| vertex | 661 | 644 |
+| texture | 639 | 624 |
+| texture anisotropy=16 | 634 | 619 |
+| shading gouraud | 523 | 504 |
+| shading blinn-phong-inf | 517 | 499 |
+| shading phong | 422 | 403 |
+| shading cel | 386 | 367 |
+| effect2d edge | 328 | 311 |
+| effect2d blur | 121 | 104 |
+| desktop | 372 | 355 |
+| cube | 878 | 861 |
+| clear | 1058 | 1058 |
+| score | 553 | - |
+
+  Short runs exaggerate it more (vertex 1 s: 823). To do: measure ours with the same helper before comparing.
+- Memory controller timings are the same as ours by calculation, except write-to-read (stock 18, ours 19 cycles) and tRFC
+  (stock 280 ns, ours 180 ns). GPU 702 MHz, MBUS 528 MHz as ours. So memory timings don't explain the gap.
+- **CPU voltage:** stock sets it with a regulator at I2C 0x41 (`tcs4838`, SYR827 compatible), and `dcdc1` stays at 0.94 V.
+  Our device tree scales `dcdc1`, so our CPU voltage probably never changes. Prepared in the device tree, not tested yet.
+- **CPU speed:** stock's kernel goes up to 2000 MHz (table `c0`: 1416 MHz 1.02 V, 1608 1.10, 1800 1.18, 2000 1.25), stock's
+  `preload.sh` allows all of it with `ondemand`, NextUI limits it to 1800 MHz. We stop at 1464 MHz.
+- **Anisotropic filtering:** stock draws the same image for 2x, 4x, 8x and 16x (`tools/gpu/aniso.frag`). To do: compare with
+  our images to see which level that is.
+
 ## Findings
 
 - The light scenes (vertex, texture, gouraud, desktop, clear) did not get faster with 702 instead of 696 MHz (full runs

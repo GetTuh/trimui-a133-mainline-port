@@ -4,6 +4,7 @@
 // binding 1 = uniform block of 16 vec4 (value[i] = i * 0.37 + 0.1).
 // Usage: vkfs frag=<file.spv> [vert=<file.spv>] [w=720] [h=1280] [reps=30] [draws=1] [blend=0..8] [under=0|1] [mask=15] [out=<raw rgba file>] [ref=<raw file>]
 // mesh=<cols>x<rows> draws an indexed grid instead of one triangle (vert= gets the vertex number of the grid).
+// aniso=<n> turns on anisotropic filtering.
 // ref= compares every rendered frame with that file and reports the number of frames that differ.
 #include <stdio.h>
 #include <stdlib.h>
@@ -108,6 +109,8 @@ int main(int argc, char **argv)
 		.queueFamilyIndex = 0, .queueCount = 1, .pQueuePriorities = &prio };
 	VkDeviceCreateInfo dci = { .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
 		.queueCreateInfoCount = 1, .pQueueCreateInfos = &qci };
+	VkPhysicalDeviceFeatures pdf = { .samplerAnisotropy = atof(arg(argc, argv, "aniso", "0")) > 0 };
+	dci.pEnabledFeatures = &pdf;
 	CHECK(vkCreateDevice(pd, &dci, NULL, &dev));
 	VkQueue q;
 	vkGetDeviceQueue(dev, 0, 0, &q);
@@ -150,6 +153,8 @@ int main(int argc, char **argv)
 		.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
 		.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
 		.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE };
+	float an = atof(arg(argc, argv, "aniso", "0"));
+	if (an > 0) { sci.anisotropyEnable = VK_TRUE; sci.maxAnisotropy = an; }
 	VkSampler smp;
 	CHECK(vkCreateSampler(dev, &sci, NULL, &smp));
 	VkDescriptorSetLayoutBinding b[2] = {
