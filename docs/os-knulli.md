@@ -123,3 +123,23 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
 - [ ] Prebuilt programs in the overlay that link against the closed driver (`ppsspp_libretro.so`, flycast's SDL2).
 - [ ] L2 and R2 with real button presses.
 - [ ] A full build: the PC has about 20 GB free and four cores at 1.1 GHz, a kernel alone takes over an hour.
+
+## PPSSPP: 38% speed with OpenGL, 92-102% with Vulkan (2026-12-28)
+
+"God of War: Ghost of Sparta" in the first fight, same save state and settings (1x, automatic frame skip up to 2), one run each,
+three readings of PPSSPP's own counter 3 s apart (the scene moves on, so they don't show exactly the same moment):
+
+| | speed | drawn frames/s | busiest threads |
+|---|---|---|---|
+| Knulli's PPSSPP 1.19.3, OpenGL through Zink | 51, 38, 38% | 10, 8, 8 | GL driver 66%, emulation 43% |
+| our Buildroot's PPSSPP 1.19.3, Vulkan | 100, 102, 92% | 20, 21, 19 | emulation 94% |
+
+- Knulli's build only knows Vulkan on a bare display (`VK_KHR_display`), not in a compositor. It crashes at the start ("terminate called
+  without an active exception"), leaves `FailedGraphicsBackends.txt`, and the next start uses OpenGL. Our build has `USE_WAYLAND_WSI=ON`
+  because the image is configured with `BR2_PACKAGE_BATOCERA_WAYLAND`. Only the program was replaced (Knulli's: `boot-backup/PPSSPP-knulli`).
+- With Vulkan the emulation thread is the limit: 43% recompiled game code, 39% PPSSPP, 16% libc (memcpy, mostly from the display list
+  loop). The driver is below 1% of it.
+- Test: `os/ppsspp-test.sh`. **PPSSPP's folders are fixed in Knulli's patch, `XDG_CONFIG_HOME` doesn't move them**, so the script puts
+  copies over them in its own mount namespace.
+- [ ] sway doesn't show it directly with Vulkan (with OpenGL it does, "Sparta" with Vulkan, too). Reason unknown. Costs a copy per frame.
+- [ ] Knulli's "show FPS" option writes `ShowFPSCounter`, which 1.19 doesn't read: it's `iShowStatusFlags` in `[Graphics]` (6 = both).
