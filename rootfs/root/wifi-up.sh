@@ -21,5 +21,5 @@ P=/run/udhcpc.wlan0.pid
 [ -f $P ] && kill $(cat $P) 2>/dev/null
 udhcpc -i wlan0 -t 5 -b -p $P
 # Sync the clock once per connect and keep the RTC (which persists while the battery is
-# connected) in step. On this LAN any NTP server works: the router redirects NTP to the Pi.
-timeout 15 ntpd -n -q -p 192.168.1.1 >/dev/null 2>&1 && hwclock -w -u
+# connected) in step.
+timeout 15 ntpd -n -q -p pool.ntp.org >/dev/null 2>&1 && hwclock -w -u

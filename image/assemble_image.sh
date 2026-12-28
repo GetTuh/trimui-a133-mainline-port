@@ -10,7 +10,10 @@
 #   sector 2048     partition 1: boot, FAT32, 64MiB  (Image, dtb, /extlinux/extlinux.conf)
 #   sector 133120   partition 2: rootfs, ext4, 256MiB (buildroot output, must match
 #                                                        BR2_TARGET_ROOTFS_EXT2_SIZE)
-#   sector 657408   end of image
+#   sector 657408   partition 3 (optional): TRIMUIDATA, ext4, holds the Alpine edge
+#                   chroot (rootfs/root/edge-chroot.sh)
+#
+# Usage: assemble_image.sh <rootfs.ext4> [data.ext4]
 #
 # Confirmed working on real hardware: SPL+BL31+U-Boot all boot cleanly from
 # the SD card via this bootloader offset (mmc0 enabled in the board DTS too,
@@ -31,7 +34,8 @@ mkdir -p "$OUT"
 UBOOT="$ART/u-boot-sunxi-with-spl.bin"
 KERNEL="$ART/Image"
 DTB="$ART/sun50i-a133-trimui-smartpro.dtb"
-ROOTFS_SRC="$1"   # path to buildroot's rootfs.ext2 / rootfs.ext4, passed in once it exists
+DATA_SRC="${2:-}"
+ROOTFS_SRC="${1:-}"   # path to buildroot's rootfs.ext2 / rootfs.ext4, passed in once it exists
 
 IMG="$OUT/trimui-mainline.img"
 BOOT_IMG="$OUT/boot.fat32.img"
@@ -42,7 +46,15 @@ BOOT_SIZE_SECTORS=$((BOOT_SIZE_MIB * 1024 * 1024 / 512))
 ROOTFS_START_SECTOR=$((BOOT_START_SECTOR + BOOT_SIZE_SECTORS))
 ROOTFS_SIZE_MIB=256
 ROOTFS_SIZE_SECTORS=$((ROOTFS_SIZE_MIB * 1024 * 1024 / 512))
-TOTAL_SECTORS=$((ROOTFS_START_SECTOR + ROOTFS_SIZE_SECTORS))
+DATA_START_SECTOR=$((ROOTFS_START_SECTOR + ROOTFS_SIZE_SECTORS))
+TOTAL_SECTORS=$DATA_START_SECTOR
+DATA_LINE=""
+if [ -n "$DATA_SRC" ]; then
+	[ -f "$DATA_SRC" ] || { echo "missing: $DATA_SRC"; exit 1; }
+	DATA_SIZE_SECTORS=$(($(stat -c%s "$DATA_SRC") / 512))
+	TOTAL_SECTORS=$((DATA_START_SECTOR + DATA_SIZE_SECTORS))
+	DATA_LINE="${IMG}3 : start=${DATA_START_SECTOR}, size=${DATA_SIZE_SECTORS}, type=83"
+fi
 
 echo "== sanity checks =="
 for f in "$UBOOT" "$KERNEL" "$DTB"; do
@@ -70,6 +82,7 @@ sfdisk "$IMG" <<-EOF
 	unit: sectors
 	${IMG}1 : start=${BOOT_START_SECTOR}, size=${BOOT_SIZE_SECTORS}, type=c, bootable
 	${IMG}2 : start=${ROOTFS_START_SECTOR}, size=${ROOTFS_SIZE_SECTORS}, type=83
+	${DATA_LINE}
 EOF
 
 echo "== writing boot0/SPL/U-Boot/ATF at sector 256 (128KB, high eGON location) =="
@@ -96,4 +109,9 @@ if [ -n "$ROOTFS_SRC" ] && [ -f "$ROOTFS_SRC" ]; then
 else
 	echo "no rootfs image supplied yet — image has boot chain + boot partition only"
 	echo "rerun: $0 <path-to-rootfs.ext2> once buildroot finishes"
+fi
+
+if [ -n "$DATA_SRC" ]; then
+	echo "== writing data partition into image =="
+	dd if="$DATA_SRC" of="$IMG" bs=1M seek=$((DATA_START_SECTOR / 2048)) conv=notrunc,sparse status=none
 fi

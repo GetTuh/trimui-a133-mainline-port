@@ -1,6 +1,7 @@
 #!/bin/sh
 # sysinit: USB network on the charging port (NCM gadget, device 10.55.0.2/24,
-# host side 10.55.0.1) plus an SSH server on it (dropbear, key login only).
+# host side 10.55.0.1) plus an SSH server (dropbear, key login only) on all interfaces,
+# so it is reachable over Wi-Fi as well.
 # The laptop matches the gadget by its host MAC 02:54:53:50:00:02.
 G=/sys/kernel/config/usb_gadget/usbnet
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
@@ -23,4 +24,4 @@ IF=$(cat $G/functions/ncm.usb0/ifname)
 ip addr add 10.55.0.2/24 dev $IF 2>/dev/null
 ip link set $IF up
 mkdir -p /etc/dropbear
-pidof dropbear > /dev/null || dropbear -R -s -p 10.55.0.2:22
+pidof dropbear > /dev/null || dropbear -R -s -p 22
