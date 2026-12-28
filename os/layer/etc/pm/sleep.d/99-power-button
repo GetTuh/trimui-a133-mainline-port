@@ -1,0 +1,10 @@
+#!/bin/sh
+# From Knulli, changed: the press that wakes the console must not send it back to sleep. Knulli removes its flag on resume,
+# which can be before that press is handled, so power-button also ignores presses for 3 s after the time noted here.
+case "$1" in
+	suspend) touch /var/run/power-button.wake ;;
+	resume|thaw)
+		cut -d. -f1 /proc/uptime > /var/run/power-button.resumed
+		rm -f /var/run/power-button.wake ;;
+esac
+exit 0

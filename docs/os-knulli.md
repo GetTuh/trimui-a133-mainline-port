@@ -37,7 +37,7 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 | `setalpha` (S13) | Not needed: a workaround for the stock display driver |
 | `insmod xradio_*_tsp.ko` (S03, pm/sleep.d) | Driver of the kernel, no unloading for suspend |
 | `brightness` (closed tool) | `/sys/class/backlight` |
-| `knulli-rumble`: `/sys/class/gpio/gpio227` | Kernel patch 0110: `gpio-vibrator` on PH3; own `knulli-rumble` in the layer. The command runs, not yet confirmed by feel |
+| `knulli-rumble`: `/sys/class/gpio/gpio227` | Kernel patch 0110: `gpio-vibrator` on PH3; own `knulli-rumble` in the layer. Confirmed on the console |
 | `cputemp`, `gputemp`: thermal zones 0 and 1 | Check the order of the zones |
 | `knulli-resolution`: `fbset` | Ask the compositor or DRM |
 | `rtk_hciattach` for Bluetooth | The uploader of this repository |
@@ -62,8 +62,11 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 - `S12populateshare` creates the folders in `/userdata`; it is safe (copies only). Without `system/logs` no game starts.
 - Sound: PipeWire with a fixed sink for `hw:0,0` (`os/layer/etc/pipewire`).
 - The menu ran at 20 to 30 fps at first: see Mesa 0031 and 0032 in `gpu-driver-progress.md`. Measure with `os/esfps.sh`.
-- The panel ID can't be read on some boots, the screen then stayed dark. Linux 0109 assumes the ER68576. 2026-12-28: a boot
-  with "panel ID read 0xda failed (-5), using ER68576", the panel attached and sway drew on it.
+- **Black screen after some restarts.** The panel ID read fails (`panel ID read 0xda failed (-5)`), at boot and after each wake-up. Linux
+  0109 then assumes the ER68576, but that is **not a fix**: 2026-12-28, the user saw a black screen in such a boot, while sway drew
+  59 fps, the backlight was on and the display controller active. Sleep and wake, and display off and on (3 times), didn't help.
+  Idea: a restart resets the panel a second time without cutting its power (`vcc-lcd-1`, `vcc-lcd-2` are always on). To check:
+  does turning off fully and on again bring it back? Then power-cycle the panel before its reset, as the stock boot loader does.
 - Start at boot: `/etc/inittab` has `::once:/etc/tsp-autostart.sh`. It starts the menu again if it stops (gives up after 3 times
   within 20 s each), sets the saved volume, and restarts or turns off when EmulationStation asks for it. An empty file `noknulli`
   on the card's FAT partition turns it off. SSH doesn't depend on it. Tests that need the screen: `touch /tmp/es-hold`.
