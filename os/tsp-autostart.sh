@@ -27,4 +27,8 @@ while [ $quick -lt 3 ]; do
 	[ $(($(cut -d. -f1 /proc/uptime) - t0)) -lt 20 ] && quick=$((quick + 1)) || quick=0
 	sleep 1
 done
+if [ -e /mnt/os/system ]; then	# back to the ready-made system
+	echo "$(cat /mnt/os/system) failed, back to knulli"; cp /tmp/es.log /mnt/os/es-failed.log
+	mv /mnt/os/system /mnt/os/system.failed; sync; reboot; exit 0
+fi
 echo "EmulationStation stopped 3 times in a row, giving up"

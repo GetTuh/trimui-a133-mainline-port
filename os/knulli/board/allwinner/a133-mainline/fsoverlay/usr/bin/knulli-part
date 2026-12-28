@@ -1,0 +1,4 @@
+#!/bin/sh
+# Switched off: Knulli's version resizes, formats or picks partitions by disk number, and here the internal
+# storage can have any number
+exit 0

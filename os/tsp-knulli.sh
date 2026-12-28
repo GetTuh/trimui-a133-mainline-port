@@ -1,16 +1,21 @@
 #!/bin/sh
 # tsp-knulli.sh start|stop|sh [cmd]: Knulli's system with our layer, in a chroot of the running system.
+# /mnt/os/system holds the name of the image in /mnt/os/boot to use (default: knulli, the ready-made one).
 # None of Knulli's init scripts run, so it cannot touch partitions. Needs /mnt/os (LABEL=TSPOS).
 set -eu
 O=/mnt/os; R=$O/root
 mnt() { mountpoint -q "$2" || mount $3 "$1" "$2"; }
 case "$1" in
 start)
-	mkdir -p $O $O/base $R $O/upper $O/work $O/userdata
+	mkdir -p $O
 	mountpoint -q $O || mount -t ext4 "$(findfs LABEL=TSPOS)" $O
-	mkdir -p $O/base $R $O/upper $O/work $O/userdata
-	mnt $O/boot/knulli $O/base "-t squashfs -o ro,loop"
-	mountpoint -q $R || mount -t overlay overlay -o lowerdir=$O/layer:$O/base,upperdir=$O/upper,workdir=$O/work $R
+	S=knulli; [ ! -s $O/system ] || S=$(cat $O/system)
+	[ -f "$O/boot/$S" ] || { echo "$O/boot/$S is missing, using knulli"; S=knulli; }
+	# Each system has its own changes; only the ready-made one needs our layer. /userdata is shared.
+	if [ "$S" = knulli ]; then L=$O/layer:$O/base U=$O/upper W=$O/work; else L=$O/base U=$O/upper-$S W=$O/work-$S; fi
+	mkdir -p $O/base $R $U $W $O/userdata
+	mnt "$O/boot/$S" $O/base "-t squashfs -o ro,loop"
+	mountpoint -q $R || mount -t overlay overlay -o lowerdir=$L,upperdir=$U,workdir=$W $R
 	mnt /proc $R/proc --bind; mnt /sys $R/sys --bind; mnt /dev $R/dev --bind; mnt /dev/pts $R/dev/pts --bind
 	mkdir -p /dev/shm; mountpoint -q /dev/shm || mount -t tmpfs -o mode=1777 tmpfs /dev/shm
 	for d in tmp run var media; do mnt tmpfs $R/$d "-t tmpfs -o mode=1777"; done

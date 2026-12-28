@@ -88,6 +88,12 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
 - The kernel is built separately, only its headers (6.12) are used. The result, `out/images/rootfs.squashfs`, is meant to replace
   Knulli's `boot/knulli` on the TSPOS partition: no new flashing of the card.
 - It starts with a small set (524 packages: menu, RetroArch, 12 cores, PPSSPP). The end of the board file turns the rest off.
+- `setup.sh` also copies `os/layer` and the gamepad entry into the board, so both variants use the same scripts. Knulli's scripts that
+  resize, format or pick partitions by number (`S02resize`, `S11share`, `knulli-part`, `knulli-usbmount`) do nothing in this board.
+- Installing: copy `rootfs.squashfs` to the TSPOS partition as `boot/<name>` and write `<name>` into the file `system` there. It gets its
+  own `upper-<name>` for changes; `userdata` (games, settings, saves) is shared. Without the file `system`, the ready-made image is used.
+  If the menu ends 3 times in a row, `tsp-autostart.sh` renames `system` to `system.failed`, keeps the log in `es-failed.log` and
+  reboots into the ready-made image. Tested with a broken image. It doesn't notice a system that hangs: delete `system` over SSH.
 - Status 2026-12-28: configured, first build running.
 
 ## To check
