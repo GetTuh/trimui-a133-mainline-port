@@ -1,0 +1,18 @@
+#!/bin/sh
+# knulli-wifi: what the menu calls for Wi-Fi. Knulli's own needs connman; here the base system does it (/etc/tsp-wifi.sh there).
+base() { chroot /proc/1/root /bin/sh /etc/tsp-wifi.sh "$@"; }
+online() { ip -4 addr show wlan0 2>/dev/null | grep -q "inet "; }
+case "$1" in
+list|scanlist) base "$1" ;;
+enable)
+	knulli-settings-set wifi.enabled 1
+	[ $# -lt 3 ] || { knulli-settings-set wifi.ssid "$2"; knulli-settings-set wifi.key "$3"; }
+	base apply >/dev/null 2>&1
+	[ -z "$(knulli-settings-get wifi.ssid)" ] || online || { curl -s http://localhost:1234/notify -d "Wi-Fi failed to connect" >/dev/null; exit 1; } ;;
+disable) knulli-settings-set wifi.enabled 0; base apply >/dev/null 2>&1 ;;
+start) base apply >/dev/null 2>&1 ;;
+get_route) ip route show default | awk '/ wl/ {print $3; exit}' ;;
+get_interface) echo wlan0 ;;
+has_ap_mode) exit 0 ;;
+*) echo "$0 list|scanlist|start|enable [ssid key]|disable|get_route|get_interface|has_ap_mode" >&2; exit 1 ;;
+esac

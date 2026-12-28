@@ -20,6 +20,11 @@ volume() {	# Like Knulli's S31emulationstation: the saved volume, once the menu 
 		case "$v" in ""|*[!0-9]*) v=80 ;; esac; knulli-audio setSystemVolume $v; trimui-volume-attenuate auto; echo "volume $v: $?"'
 }
 save() { sh /root/tsp-knulli.sh sh /bin/bash -c ". /etc/profile.d/xdg.sh; /etc/init.d/S27brightness stop; /etc/init.d/S27audioconfig stop"; }
+network() {	# Wi-Fi as set in the menu, and name servers for the menu's system
+	i=0; while [ ! -e $R/tmp/emulationstation.ready ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
+	sh /etc/tsp-wifi.sh boot; [ ! -s /etc/resolv.conf ] || cp /etc/resolv.conf $R/tmp/resolv.conf
+}
+network &
 while [ $quick -lt 3 ]; do
 	while [ -e /tmp/es-hold ]; do sleep 2; done	# for tests: another program has the screen
 	t0=$(cut -d. -f1 /proc/uptime)

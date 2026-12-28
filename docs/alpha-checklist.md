@@ -14,6 +14,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - M1: choose Shut down in the menu, turn the console on again; then the card is checked for errors
 - M1: do buttons and picture look right on the real screen with our own image?
+- M2: flash a spare card with the file and start it
 
 ## M1: Our own image starts
 
@@ -30,10 +31,13 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 ## M2: Anyone can flash it
 
-- [ ] Every firmware file in the image may be passed on (GPU, XR829 Wi-Fi and Bluetooth): source and licence written down. First, because a "no" changes the image
+- [x] Every firmware file in the image may be passed on. GPU: yes, licence included. XR829 Wi-Fi and Bluetooth: no licence, so it isn't in the
+  image; the console copies it from its own stock system at the first start, read only (tested: Wi-Fi and Bluetooth work, 0 sectors written).
+  Firmware for other devices (554 MB) is left out
 - [ ] No closed driver, no stock files, no games, no BIOS files. "Sparta" is a separate project and isn't included
-- [ ] SSH: off by default, or no fixed password that everybody knows
+- [x] SSH: keys only, and the image has none, so nobody can log in until the owner adds one
 - [ ] One file for a whole card: writes with any flasher, fills the card at the first start
+- [x] Wi-Fi from the menu: list, connect, wrong key reported, off (2026-12-28, called the way the menu does it)
 - [ ] First start on an empty card, without this console's settings: menu, buttons, sound, Wi-Fi from the menu
 
 **Done when:** a blank card, flashed from that one file, reaches the menu with buttons, sound and Wi-Fi working.

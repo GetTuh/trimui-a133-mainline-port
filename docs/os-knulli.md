@@ -111,7 +111,18 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
   - RetroArch crashed with its `gl` driver: no EGL attributes for OpenGL ES 2 in a build with ES 3 (`package/retroarch/retroarch/040`).
   - After an error box in the menu, `os/emutest.sh` can't start more games: restart the menu first.
 - **Restarts and turning off** left the card's file systems unclean every time ("recovery complete" at each start): init's `umount -a` runs
-  while the menu, sound and swap still use them. `os/tsp-stop.sh` (inittab `::shutdown:`) ends those first. Clean since then.
+  while the menu, sound and swap still use them. `rootfs/etc/tsp-stop.sh` (inittab `::shutdown:`) ends those first. Clean since then.
+
+## One file for a whole card (os/mkcard.sh)
+
+    sh os/mkcard.sh rootfs.squashfs Image sun50i-a133-trimui-smartpro.dtb u-boot-sunxi-with-spl.bin xr829_bt_up out
+
+- Boot partition, base system (Alpine 3.22 with `rootfs/`) and TSPOS with our image. Built from this repo and those files, never from a used
+  card, so no settings, networks or keys of a console get in.
+- `os/tsp-grow.sh` lets the last partition fill the card before it is mounted. Tested on a disk image: partition and file system grow, the
+  data stays the same, a second run does nothing, a mounted partition is left alone. Not tested on a real empty card yet.
+- Wi-Fi in the menu: Knulli's `knulli-wifi` needs connman, which doesn't run here. Ours (`os/layer/usr/bin/knulli-wifi`) passes everything
+  to `/etc/tsp-wifi.sh` in the base system, which uses wpa_supplicant and the menu's settings. `home.conf` still goes first if it exists.
 
 ## To check
 

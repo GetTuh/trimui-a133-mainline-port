@@ -58,6 +58,10 @@ BR2_PACKAGE_PYTHON3_XZ=y
 # sway opens the screen itself (LIBSEAT_BACKEND=builtin in tsp-session), without a daemon
 BR2_PACKAGE_SEATD_BUILTIN=y
 
+# Firmware for hundreds of devices that this console doesn't have (554 MB). The kernel has the GPU's, /etc/xr829-firmware.sh gets the Wi-Fi's
+BR2_PACKAGE_BATOCERA_LINUX_FIRMWARES=n
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_KNULLI_PATH)/board/scripts/post-build-script.sh $(BR2_EXTERNAL_KNULLI_PATH)/board/allwinner/a133-mainline/post-build.sh"
+
 # Build packages in parallel
 BR2_PER_PACKAGE_DIRECTORIES=y
 

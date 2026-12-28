@@ -17,7 +17,7 @@
 ::sysinit:/etc/bt-up.sh
 ::sysinit:/etc/wake-sources.sh
 ::sysinit:/etc/cpufreq.sh
-::sysinit:/bin/echo "=== Alpine minimal boot test — TrimUI Smart Pro mainline port ==="
+::sysinit:/bin/echo "=== TrimUI Smart Pro mainline port ==="
 ttyS0::respawn:/bin/ash
 ::ctrlaltdel:/sbin/reboot
-::shutdown:/bin/umount -a -r
+::shutdown:/etc/tsp-stop.sh

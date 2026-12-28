@@ -1,0 +1,3 @@
+#!/bin/sh
+# The menu's system has its own /etc/resolv.conf (-> /tmp/resolv.conf)
+[ ! -d /mnt/os/root/tmp ] || cp /etc/resolv.conf /mnt/os/root/tmp/resolv.conf
