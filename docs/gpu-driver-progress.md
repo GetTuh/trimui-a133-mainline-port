@@ -37,7 +37,7 @@ Earlier full runs: 469, then 499 with Mesa 0016. Stock is one full run on anothe
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
+Patches: `patches/mesa/0011` to `0024`, `patches/linux/0101` to `0104`.
 
 ## Done
 
@@ -136,6 +136,10 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
   than adding after interpolation. That breaks the "same images" rule. The comparison with it on was done before the
   last allocator change.
 
+- **Compare with a constant and select in one group** (`O_FADD_CSEL`): cel 40 -> 39 main groups and one bitwise group
+  less, 336 -> 345 fps (stock 386), phong unchanged at 366 (stock 422). All test images identical, plus a shader with
+  64 comparisons in every form including ties, NaN and infinity (`tools/gpu/cmpsel.frag`, 46 of them fused).
+
 ## Findings
 
 - Every main instruction group costs 0.164 ms per 1280x720 layer, whatever it contains. Control groups (iterations,
@@ -218,7 +222,7 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
 
 - [ ] Decide whether `link_coords` may be on by default. Without it edge (309 of 329) and blur (100 of 121) stay below
   stock.
-- [ ] cel: compare and select in one group. phong: better pairing of MADs.
+- [ ] cel and phong: better pairing of MADs. cel needs about 0.3 ms per frame less, phong 0.36 ms.
 
 ## Failed or dropped
 

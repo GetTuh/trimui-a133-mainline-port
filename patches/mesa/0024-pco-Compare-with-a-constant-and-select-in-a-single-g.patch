@@ -1,0 +1,219 @@
+From be037532b664ef6da2afa8bec60aa551baa1014d Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 08:21:35 +0000
+Subject: [PATCH] pco: Compare with a constant and select in a single group
+
+The difference to the constant is compared to zero, which leaves enough
+sources for both values. Only done for constants that are large enough for
+the difference not to be a denormal. Selects that depend on two such
+comparisons are split.
+
+vkmark cel: 336 -> 345 fps. Images are identical.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_map.py           | 32 +++++++++
+ src/imagination/pco/pco_nir_algebraic.py | 14 ++++
+ src/imagination/pco/pco_ops.py           |  1 +
+ src/imagination/pco/pco_post_ra.c        |  1 +
+ src/imagination/pco/pco_trans_nir.c      | 85 +++++++++++++++++++++++-
+ 5 files changed, 132 insertions(+), 1 deletion(-)
+
+diff --git a/src/imagination/pco/pco_map.py b/src/imagination/pco/pco_map.py
+index 726434ec..7b6a0f1e 100644
+--- a/src/imagination/pco/pco_map.py
++++ b/src/imagination/pco/pco_map.py
+@@ -2577,6 +2577,38 @@ group_map(O_CSEL,
+    ]
+ )
+ 
++# (src0 + src1) compared to zero ? src2 : src3
++group_map(O_FADD_CSEL,
++   hdr=(I_IGRP_HDR_MAIN, [
++      ('oporg', 'p0_p1_p2'),
++      ('olchk', OM_OLCHK),
++      ('w1p', False),
++      ('w0p', True),
++      ('cc', OM_EXEC_CND),
++      ('end', OM_END),
++      ('atom', OM_ATOM),
++      ('rpt', OM_RPT)
++   ]),
++   enc_ops=[
++      ('0', O_FADD, ['ft0'], [SRC(0), SRC(1)]),
++      ('1', O_MBYP, ['ft1'], [SRC(3)]),
++      ('2_tst', O_TST, ['ftt', '_'], ['is1', '_'], [(OM_TST_OP_MAIN, OM_TST_OP_MAIN), (OM_TST_TYPE_MAIN, 'f32'), (OM_PHASE2END, True)]),
++      ('2_mov', O_MOVC, [DEST(0), '_'], ['ftt', SRC(2), 'is4', '_', '_'])
++   ],
++   srcs=[
++      ('s[0]', ('0', SRC(0)), 's0'),
++      ('s[1]', ('0', SRC(1)), 's1'),
++      ('s[2]', ('2_mov', SRC(1)), 'fte'),
++      ('s[3]', ('1', SRC(0)), 's3'),
++   ],
++   iss=[
++      ('is[0]', 's2'),
++      ('is[1]', 'ft0'),
++      ('is[4]', 'ft1'),
++   ],
++   dests=[('w[0]', ('2_mov', DEST(0)), 'w0')]
++)
++
+ group_map(O_PSEL,
+    hdr=(I_IGRP_HDR_MAIN, [
+       ('oporg', 'p0_p1_p2'),
+diff --git a/src/imagination/pco/pco_nir_algebraic.py b/src/imagination/pco/pco_nir_algebraic.py
+index 60e0694d..97bdd6ce 100644
+--- a/src/imagination/pco/pco_nir_algebraic.py
++++ b/src/imagination/pco/pco_nir_algebraic.py
+@@ -75,6 +75,20 @@ lower_scmp = [
+ 
+ lower_algebraic_late.extend(lower_scmp)
+ 
++# Comparisons with constants can be done together with a select, so use one
++# select for each of them instead of combining the results.
++split_select = []
++for op0, var0 in (('flt', 0), ('flt', 1), ('fge', 0), ('fge', 1)):
++   for op1, var1 in (('flt', 0), ('flt', 1), ('fge', 0), ('fge', 1)):
++      search0 = (op0, 'a', '#b') if var0 == 0 else (op0, '#b', 'a')
++      search1 = (op1, 'c', '#d') if var1 == 0 else (op1, '#d', 'c')
++      cmp0 = (op0, 'a', 'b') if var0 == 0 else (op0, 'b', 'a')
++      cmp1 = (op1, 'c', 'd') if var1 == 0 else (op1, 'd', 'c')
++      split_select.append((('bcsel@32', ('iand', search0, search1), 'e', 'f'),
++                           ('bcsel', cmp0, ('bcsel', cmp1, 'e', 'f'), 'f')))
++
++lower_algebraic_late.extend(split_select)
++
+ # TODO: core-specific info.
+ params=[]
+ 
+diff --git a/src/imagination/pco/pco_ops.py b/src/imagination/pco/pco_ops.py
+index a3a16a78..61afd5cd 100644
+--- a/src/imagination/pco/pco_ops.py
++++ b/src/imagination/pco/pco_ops.py
+@@ -496,6 +496,7 @@ O_SCMP = hw_op('scmp', OM_ALU + [OM_TST_OP_MAIN], 1, 2, [], [[RM_ABS, RM_NEG], [
+ O_BCMP = hw_op('bcmp', OM_ALU + [OM_TST_OP_MAIN, OM_TST_TYPE_MAIN], 1, 2, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
+ O_BCSEL = hw_op('bcsel', OM_ALU, 1, 3, [], [[], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
+ O_CSEL = hw_op('csel', OM_ALU + [OM_TST_OP_MAIN, OM_TST_TYPE_MAIN], 1, 3, [], [[], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
++O_FADD_CSEL = hw_op('fadd.csel', OM_ALU + [OM_TST_OP_MAIN], 1, 4, [], [[RM_ABS, RM_NEG], [RM_ABS], [], [RM_ABS, RM_NEG]])
+ O_PSEL = hw_op('psel', OM_ALU, 1, 3)
+ O_PSEL_TRIG = hw_op('psel_trig', OM_ALU, 1, 3)
+ O_FSIGN = hw_op('fsign', OM_ALU, 1, 1)
+diff --git a/src/imagination/pco/pco_post_ra.c b/src/imagination/pco/pco_post_ra.c
+index a747c836..eab59276 100644
+--- a/src/imagination/pco/pco_post_ra.c
++++ b/src/imagination/pco/pco_post_ra.c
+@@ -110,6 +110,7 @@ static bool is_transparent(pco_instr *instr)
+    case PCO_OP_MIN:
+    case PCO_OP_MAX:
+    case PCO_OP_CSEL:
++   case PCO_OP_FADD_CSEL:
+       return true;
+ 
+    default:
+diff --git a/src/imagination/pco/pco_trans_nir.c b/src/imagination/pco/pco_trans_nir.c
+index 0a28ba7a..e6732976 100644
+--- a/src/imagination/pco/pco_trans_nir.c
++++ b/src/imagination/pco/pco_trans_nir.c
+@@ -3766,6 +3766,87 @@ trans_conv(trans_ctx *tctx, nir_op op, pco_ref dest, pco_ref src)
+                           .roundzero = roundzero);
+ }
+ 
++/** Whether a constant can be subtracted without changing a comparison. */
++static inline bool can_subtract(double val)
++{
++   /* With smaller ones the difference could be a denormal. */
++   return isfinite(val) && fabs(val) >= 0x1p-100;
++}
++
++/**
++ * \brief Translates a select along with the comparison it depends on.
++ *
++ * \param[in,out] tctx Translation context.
++ * \param[in] alu The NIR select.
++ * \param[in] dest Instruction destination.
++ * \param[in] src1 Source for when the comparison is true.
++ * \param[in] src2 Source for when the comparison is false.
++ * \return The translated PCO instruction, or NULL if it can't be done.
++ */
++static pco_instr *trans_cmp_sel(trans_ctx *tctx,
++                                nir_alu_instr *alu,
++                                pco_ref dest,
++                                pco_ref src1,
++                                pco_ref src2)
++{
++   nir_alu_instr *cmp = nir_src_as_alu(alu->src[0].src);
++   if (!cmp || (cmp->op != nir_op_flt && cmp->op != nir_op_fge) ||
++       cmp->def.num_components != 1 || alu->def.num_components != 1 ||
++       alu->def.bit_size != 32 || nir_src_bit_size(cmp->src[0].src) != 32)
++      return NULL;
++
++   /* Otherwise the comparison is needed on its own anyway. */
++   nir_foreach_use_including_if (use, &cmp->def) {
++      if (nir_src_is_if(use))
++         return NULL;
++
++      nir_instr *parent = nir_src_use_instr(use);
++      if (parent->type != nir_instr_type_alu)
++         return NULL;
++
++      nir_alu_instr *user = nir_instr_as_alu(parent);
++      if (user->op != nir_op_bcsel || use != &user->src[0].src)
++         return NULL;
++   }
++
++   unsigned c = nir_src_is_const(cmp->src[0].src) ? 0 : 1;
++   if (!nir_src_is_const(cmp->src[c].src) ||
++       nir_src_is_const(cmp->src[!c].src))
++      return NULL;
++
++   double val =
++      nir_src_comp_as_float(cmp->src[c].src, cmp->src[c].swizzle[0]);
++   pco_ref var = pco_ref_nir_alu_src_t(cmp, !c, tctx);
++
++   /* Greater side minus the other one. */
++   bool gt = cmp->op == nir_op_flt;
++   bool var_greater = gt ? c == 0 : c == 1;
++   enum pco_tst_op_main tst_op_main = gt ? PCO_TST_OP_MAIN_GZERO
++                                         : PCO_TST_OP_MAIN_GEZERO;
++
++   if (val == 0.0 && var_greater) {
++      return pco_csel(&tctx->b,
++                      dest,
++                      var,
++                      src1,
++                      src2,
++                      .tst_op_main = tst_op_main,
++                      .tst_type_main = PCO_TST_TYPE_MAIN_F32);
++   }
++
++   if (!can_subtract(val))
++      return NULL;
++
++   pco_ref cst = pco_ref_nir_alu_src_t(cmp, c, tctx);
++   return pco_fadd_csel(&tctx->b,
++                        dest,
++                        pco_ref_neg(var_greater ? cst : var),
++                        var_greater ? var : cst,
++                        src1,
++                        src2,
++                        .tst_op_main = tst_op_main);
++}
++
+ /**
+  * \brief Translates a NIR alu instruction into PCO.
+  *
+@@ -4023,7 +4104,9 @@ static pco_instr *trans_alu(trans_ctx *tctx, nir_alu_instr *alu)
+       break;
+ 
+    case nir_op_bcsel:
+-      instr = pco_bcsel(&tctx->b, dest, src[0], src[1], src[2]);
++      instr = trans_cmp_sel(tctx, alu, dest, src[1], src[2]);
++      if (!instr)
++         instr = pco_bcsel(&tctx->b, dest, src[0], src[1], src[2]);
+       break;
+ 
+    case nir_op_fcsel:
+-- 
+2.53.0
+
