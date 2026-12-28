@@ -10,6 +10,8 @@ if [ "${1:-}" = defconfig ]; then
 	(cd "$K" && sh configs/createDefconfig.sh configs/knulli-a133-mainline)
 	run make O=/out BR2_EXTERNAL=/build -C /build/buildroot knulli-a133-mainline_defconfig
 else
+	# Without a target Buildroot stops at a dependency check that Knulli's packages fail (sway doesn't select wlroots): "all" skips it
+	[ $# -gt 0 ] || set -- all
 	# P packages at a time (BR2_PER_PACKAGE_DIRECTORIES), J jobs each
 	run nice -n 15 make -j"${P:-4}" O=/out BR2_EXTERNAL=/build BR2_JLEVEL="${J:-6}" -C /build/buildroot "$@"
 fi

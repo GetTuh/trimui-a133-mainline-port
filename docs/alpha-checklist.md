@@ -45,6 +45,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   - [ ] Dreamcast
   - [ ] a port
 - [ ] RetroArch's menu (Menu + B) and quit (Menu + Start), confirmed with real presses
+- [ ] The menu shows the battery level at all (reported by the user, 2026-12-28: not sure it does), and it updates
 - [ ] Battery level is right, and turns off safely when empty
 
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
