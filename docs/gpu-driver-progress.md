@@ -121,6 +121,9 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
     changes per second. clear 987 -> 1015, cube 820 -> 833. Any fixed clock gives the same gain, even 816 MHz,
     so it's the changes that cost, not the speed. Applies to everything, not only to the GPU. It's a system
     setting, not part of the driver.
+24. **Registers are allocated in as few blocks of 8 temps as possible** (Mesa 0020). 74/74 images identical, suite
+    passes. No vkmark shader needs fewer blocks with it so far. edge 270 -> 281 and blur 93 -> 96 are a luckier
+    register assignment (see below), not a rule. Not in the vkmark table yet.
 
 ## Findings
 
@@ -157,6 +160,12 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
   to nothing there (a trivial vertex shader gives the same fps).
 - **Memory setup is the same as on stock**: DRAM 792 MHz, memory bus registers; refresh timing fits the chip (180 ns
   every 3.9 us). The other DRAM controller timings of stock are not known.
+- **Temps are reserved in blocks of 8**: the same shader runs at 332 fps with up to 8, 314 with 9-16, 279 with 17-24.
+  cel needs 17, so one less should give about 10%. phong and edge need 13.
+- **The register assignment changes the speed by up to 20%**: 42 random assignments of the edge shader (same 17
+  groups, up to 16 temps) gave 234 to 284 fps, median about 265. The reason is unknown. About 35 features were
+  checked (same bank modulo 2/4/8, texture results or coordinates across a boundary, overlap, forwarding); the best
+  correlation is 0.40, no more than chance with that many. Needs a test with one difference at a time.
 - Fewer system calls would not help: 100 extra ones per submission don't make cube or clear slower.
 
 ## To check next
@@ -184,6 +193,8 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
       whether a partial render keeps its contents with the background object's tag disabled.
 - [ ] 16-bit math where a shader allows it (`RelaxedPrecision`). Likely what stock does in blur (not
       checked), but vkmark's shaders don't ask for it, so it would not be correct to do it there.
+- [ ] cel with 16 temps instead of 17. phong and edge with 8 instead of 13 (hard).
+- [ ] What makes one register assignment faster than another.
 - [ ] Compare and select in one group (cel uses two in several places).
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
 

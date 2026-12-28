@@ -1,0 +1,77 @@
+From 465e42757706dd94628617de78213b4ab08d3032 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 06:25:40 +0000
+Subject: [PATCH] pco: Try to allocate registers in as few blocks of temps as
+ possible
+
+Temps are reserved in blocks of 8. The same shader runs at 332 fps with up to
+8 temps, 314 with 9 to 16 and 279 with 17 to 24, because fewer instances are
+in flight. Try with 8 temps first, then 16 and so on.
+
+None of the vkmark shaders needs fewer blocks with it. edge (270 -> 281 fps)
+and blur (93 -> 96) only get a different assignment of the same number of
+temps, by luck: 42 random assignments of the edge shader gave 234 to 284 fps.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_ra.c | 37 ++++++++++++++++++++++++++++++++++++
+ 1 file changed, 37 insertions(+)
+
+diff --git a/src/imagination/pco/pco_ra.c b/src/imagination/pco/pco_ra.c
+index 1a8354f2..74eb41a2 100644
+--- a/src/imagination/pco/pco_ra.c
++++ b/src/imagination/pco/pco_ra.c
+@@ -1133,6 +1133,23 @@ static bool pco_ra_func(pco_func *func, pco_ra_ctx *ctx)
+    return true;
+ }
+ 
++/* Measured on GE8300: a shader gets slower with the 9th and 17th temp. */
++#define PCO_RA_TEMP_BLOCK_SIZE 8U
++
++/** Returns the size of the widest value, which has to fit in the temps. */
++static unsigned pco_ra_max_chans(pco_func *func)
++{
++   unsigned max_chans = 0;
++
++   pco_foreach_instr_in_func (instr, func) {
++      pco_foreach_instr_dest_ssa (pdest, instr) {
++         max_chans = MAX2(max_chans, pco_ref_get_chans(*pdest));
++      }
++   }
++
++   return max_chans;
++}
++
+ /**
+  * \brief Register allocation pass.
+  *
+@@ -1198,6 +1215,26 @@ bool pco_ra(pco_shader *shader)
+          ctx.allocable_temps = max_temps;
+       }
+       progress |= preproc_vecs(func);
++
++      /* Temps are reserved in blocks, and fewer of them allow for more
++       * instances in flight, so try with as few blocks as possible.
++       */
++      if (ctx.state == PCO_RA_CTX_STATE_OPTIMAL && !PCO_DEBUG(RA_FORCE_SPILL)) {
++         for (unsigned temps = MAX2(pco_ra_max_chans(func), 1);
++              temps < opt_temps && ctx.state == PCO_RA_CTX_STATE_OPTIMAL;
++              ++temps) {
++            temps = ALIGN_POT(temps, PCO_RA_TEMP_BLOCK_SIZE);
++            if (temps >= opt_temps)
++               break;
++
++            ctx.allocable_temps = temps;
++            progress |= pco_ra_func(func, &ctx);
++         }
++
++         if (ctx.state == PCO_RA_CTX_STATE_OPTIMAL)
++            ctx.allocable_temps = opt_temps;
++      }
++
+       while (ctx.state != PCO_RA_CTX_STATE_DONE) {
+          progress |= pco_ra_func(func, &ctx);
+          if (ctx.state == PCO_RA_CTX_STATE_OPTIMAL) {
+-- 
+2.53.0
+
