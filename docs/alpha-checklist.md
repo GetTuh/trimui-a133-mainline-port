@@ -15,10 +15,11 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - [x] Rebuilt with the current Mesa (0041), Linux (0115) and sway (1.10, doesn't need our fix)
 - [x] Our own Buildroot image starts on the console, next to Knulli's ready-made system (2026-12-28: menu 13 s after the kernel starts, picture
   and sound server fine)
-- [ ] Clean shutdown and restart from the menu, without file system errors. [x] Restart: 5 of 5 on our own image, 28 s each, clean.
-  [ ] Shutdown: needs somebody to turn it on again
+- [x] One image that has all fixes (libseat, game launcher, RetroArch): starts with a fresh writable layer; NES, Mega Drive and PSP start on it
+- [x] Clean restart from the menu's own route: 5 of 5 on that image, no file system errors
+- [ ] Clean shutdown from the menu: needs somebody to turn the console on again
 - [x] The internal storage is never written (0 sectors after each of the 5 restarts)
-- [ ] One image that has all fixes (libseat, game launcher, RetroArch): being packed. Tested so far with these files copied onto the first one
+- [x] A broken image falls back to Knulli's system by itself (happened twice: menu didn't start, image file cut off)
 
 **Done when:** it starts, shuts down and restarts 5 times in a row.
 
