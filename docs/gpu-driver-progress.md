@@ -1,0 +1,153 @@
+# GPU driver progress: open PowerVR driver vs the stock driver
+
+Work log for making the open Mesa driver (GE8300) faster than the vendor driver. Goal: beat the
+stock numbers in `gpu-perf-vs-stock.md`. Newest results are added to the tables below.
+
+Method: one change at a time, each benchmark is run once, with pauses because the console throttles
+when hot. A change is kept only when the images stay the same (+-1/255 where 16-bit floats are used) and the
+correctness suite passes.
+
+## Where it stands
+
+| vkpass, 720x1280, median ms | open, start | open, now | stock |
+|---|---|---|---|
+| flat | 2.00 | 1.70 | 1.63 |
+| texture | 2.51 | **2.50** | 2.54 |
+| texture, blended over a background | 6.00 | 2.78 | 2.63 |
+
+| vkmark, 1280x720 headless, fps | open, start | open, now | stock | now vs stock |
+|---|---|---|---|---|
+| clear | 606 | 861 | 1066 | 81% |
+| vertex | 391 | 601 | 663 | 91% |
+| texture anisotropy=16 | 373 | 551 | 633 | 87% |
+| shading gouraud | | 466 | 523 | 89% |
+| shading blinn-phong-inf | | 402 | 518 | 78% |
+| shading phong | 126 | 301 | 422 | 71% |
+| shading cel | | 277 | 386 | 72% |
+| effect2d edge | | 265 | 329 | 81% |
+| effect2d blur | 47 | 83 | 121 | 69% |
+| desktop | 216 | 347 | 376 | 92% |
+| cube | | 772 | 874 | 88% |
+| **total score** | **267** | **469** | **554** | **85%** |
+
+**Stock is not beaten**, except for the plain texture pass, which is about equal. "Now" is one full vkmark
+run (3 s per scene, 68 -> 80 C) with both patches. Stock is one full run on another unit. The vkpass
+"now" numbers are from the first build with F16 blending; the final build measured 1.78 / 2.67 / 3.03 ms
+right after vkmark at 80 C (minimum 1.67 / 2.44 / 2.74), so treat them as unchanged.
+
+Patches: `patches/mesa/0011-*.patch` and `patches/linux/0101-*.patch`.
+
+## Done
+
+1. **Two multiply-adds per instruction group** (`pco_pair.c`, new op `fmad2`). The hardware can issue
+   two float MADs per group, the compiler only ever used one. Adds and multiplies are rewritten as
+   exactly equivalent MADs (`a*1+b`, `a*b-0`). Also folds `clamp(x, 0, 1)` into the instruction that
+   computes x.
+   - 48 test images (24 shaders, with and without blending) are bit-identical to the old driver.
+   - Full-screen pass time: independent ALU x64 12.6 -> 7.9 ms, 8 texture reads 14.0 -> 10.2,
+     normalize/reflect/mix 7.3 -> 5.9, blended texture 7.0 -> 5.7. Dependent chains do not change.
+
+2. **Uniform buffers are loaded once per draw** (`pco_nir_ubo_push.c`, up to 64 dwords, as Vulkan push
+   constants already are). One vec4 3.38 -> 1.83 ms per pass, four 11.6 -> 3.1, phong +31%. Skipped
+   for robust buffer access and update-after-bind descriptors. 48/48 images identical; `vkubo` tests
+   dynamic offsets, vertex reads, out-of-range reads that are not executed, and changed data.
+3. **Packs and unpacks access the tile buffer directly** instead of through a temporary.
+4. **No fence after varying interpolation** (kept when registers overlap). Flat 1.82 -> 1.67 ms.
+   Images and the whole correctness suite pass without it. `PCO_DEBUG=ditr_fence` restores it.
+5. **Blending with F16SOP/U8MAD** (`pco_sop.c`, encoding in `f16sop-encoding.md`). Reading the
+   destination, blending and packing to RGBA8 is one instruction instead of about 13 cycles. Handles
+   premultiplied, `SRC_ALPHA`, additive and multiply blending, and plain RGBA8 output. Blended texture
+   over a background 4.8 -> 2.8 ms. 48/48 images within +-1/255 of the old driver (values are rounded
+   through 16-bit float, so they are no longer bit-identical). `PCO_DEBUG=no_sop` turns it off.
+
+6. **Submissions no longer block the CPU.** The queue waited on the CPU for the earlier submission; now
+   the GPU waits. `PVR_SYNC_SUBMIT=1` restores it. 6 shaders x 123 frames: no differences.
+7. **Pass after register allocation** (`pco_post_ra.c`): two copies share a group, and waits for
+   texture reads and varyings sit at the first real use. `PCO_DEBUG=no_post_ra`.
+8. **Constants are loaded once per draw** into shared registers (`pco_const_imms.c`, up to 16).
+   `PCO_DEBUG=no_imm_push`.
+9. **One-cycle pack to 16-bit float** for sRGB targets, and multiply sources are swapped or copied so
+   that more MADs can be paired. 48/48 images identical.
+10. **Vertex work overlaps the pixel work of the previous frame.** Needs a kernel and a Mesa change:
+    - Kernel (`pvr_job.c`, `pvr_queue.c`): a geometry job depends on the previous fragment job only to
+      keep the submission order, but the driver turned that into a firmware wait for completion.
+    - Mesa: geometry skips the wait for earlier fragment jobs, unless a barrier, render pass
+      dependency or semaphore asks for it.
+    - vertex 534 -> 608 fps, phong 246 -> 285, desktop 331 -> 351, blur 80 -> 83.
+    - `tools/gpu/vkdep.c` reads the previous submission's image in the vertex shader. 5 ways to declare
+      the dependency: 0 of 8 frames wrong each. With the waits removed altogether 4 of the 5 fail,
+      so the test does detect the problem. Correctness suite passes.
+    - The first version of the kernel fix still waited in every second frame: the scheduler keeps one
+      dependency per fence context, so the ordering fence replaced a real, older one and was then
+      waited for. Now the replaced one is remembered and waited for. cube 731 -> 776.
+    - Tested as a separate module (`powervr_dev`), the boot kernel is not changed.
+
+11. **Only the used texture channels are fetched** (`shrink_smp` in `pco_nir.c`). The driver always asked
+    for 4. Eight samples: 1 channel 6.52 -> 5.16 ms, 2 channels 6.67 -> 5.61, 3 channels 7.21 -> 6.45,
+    4 channels no change. 48/48 images identical.
+12. Copies are paired across waits, and a constant that needs a copy is copied once. edge 19 -> 17
+    groups, phong 37 -> 36.
+
+## Findings
+
+- **What limits the rest** (firmware trace at three resolutions, `clear` and `cube`):
+  - The fixed cost of a pixel job is only 0.03 ms.
+  - The firmware needs about 0.1 ms (clear) to 0.2 ms (scenes with geometry) between two pixel jobs
+    with tracing on. That is Imagination's firmware, not the driver.
+  - Cheap pixels run into a fixed rate of about 1.3 pixels per clock. The number of tiles in flight, linear
+    or tiled targets, and a texture read make no difference. The memory bus registers are the same as on
+    stock (`vendor-notes/gpu_regdump`), and in both dumps the cache stalls on writes for a third of the time.
+- **Texture reads are not free**: about 0.05 ms per returned channel and full-screen sample. Saving ALU groups
+  did not make `edge` faster, so the group rule below only holds for ALU heavy shaders.
+- **Pixel shader cost is about 0.165 ms per ALU instruction group** per 1280x720 layer. Waits are
+  free. This holds for texture shaders too, so saving groups is what counts.
+- Blur needs about 60 groups with 32-bit floats. Stock's 121 fps would fit about 45, so it probably uses
+  16-bit math there (inferred, not checked).
+
+- **A uniform buffer read costs about 2 ms per full-screen pass.** `flat` 2.0 ms, one UBO vec4 3.4 ms,
+  four separate UBO vec4 11.6 ms. Every pixel loads the value from memory again.
+- **Clocks are the same** (open 696 MHz, stock 702 MHz), so the whole gap is software.
+- Constants that are not in the constant table are loaded again for each use (0.8 four times in phong).
+
+## To check next
+
+- [x] Uniform buffers in shared registers. [x] Tile buffer copies. [x] Fences. [x] F16 blending.
+- [ ] What still makes phong and blur slow.
+- [ ] Texture results as 16-bit floats, so that they need no packing before blending.
+- [ ] Blend modes that still use the slow path: `DST_COLOR`+`ONE_MINUS_SRC_ALPHA`,
+      `ONE_MINUS_DST_COLOR`, and partial colour write masks with blending.
+- [x] Load each constant once. [x] Overlap of vertex and pixel work.
+- [x] Images on an sRGB target: 48/48 identical to the original driver.
+- [x] Development probe hooks removed, patches exported, final build rechecked.
+- [ ] Constants loaded per draw in compute shaders with complex control flow: no dedicated test yet.
+- [ ] Boot a kernel with 0101 built in. So far it was only loaded as a module.
+- [ ] 16-bit math where a shader allows it (`RelaxedPrecision`). Likely what stock does in blur (not
+      checked), but vkmark's shaders don't ask for it, so it would not be correct to do it there.
+- [ ] Compare and select in one group (cel uses two in several places).
+- [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
+
+## Failed or dropped
+
+- First version of the F16SOP pass was fast but **wrong**: the source colour was always 0. Mesa emits
+  an unused "upper source" byte in every group, which these F16SOP forms do not have, so the result
+  went to the wrong register. The image comparison caught it.
+- F16 blending returned 0 or 255 for some pixels in two blend modes: a disabled term is still computed
+  as `V * 0`, which is NaN for some bit patterns. Fixed by selecting zero for V. 30 blend images pass.
+- Grouping texture reads: waits 16 -> 5 and groups 82 -> 71 in blur, but no speed gain. Dropped.
+- **A complex operation (rcp, rsqrt, log, exp) and a MAD in one group**, as the manual allows on some cores. In
+  phase 1 the complex result never arrives, in phase 0 the MAD result is garbage. This core seems to use the same
+  multipliers for both. Dropped.
+- Tiles in flight (`ISP_CTL.PIPE_NUM` 0-15): no effect at all.
+- CPU governor `performance`: 1-4 % more fps. Not worth the heat, left at `schedutil`.
+- Random opcode search for U8MAD (4500 probes) found nothing: the last two extension flags were never
+  set together. Some random probes caused GPU page faults (compute); the kernel recovered every time.
+
+## Tools
+
+- `tools/gpu/vkfs.c`: times a full-screen pass with any fragment shader and dumps the image, used to
+  compare two driver builds bit by bit.
+- `tools/gpu/vkpass.c`: cost of a full-screen pass. vkmark 2025.01 headless for whole scenes.
+- `tools/gpu/vkdep.c`: dependencies between submissions, fragment -> vertex.
+- The patched kernel driver as a module, without touching the boot kernel (only until the next reboot):
+  `sh /root/gpudrv.sh dev /root/powervr_dev.ko` on the console, `sh /root/gpudrv.sh orig` to go back.
+- `PCO_DEBUG=no_pair` turns pairing off, `no_ubo_push`, `no_pixout`, `no_sop` the other changes.

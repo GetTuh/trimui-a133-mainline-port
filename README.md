@@ -16,7 +16,7 @@ Not submitted upstream yet.
 |---|---|
 | Boot | ✅ Mainline U-Boot + TF-A, blob-free boot chain, DRAM at the stock timings |
 | Display | ✅ MIPI DSI panel (ER68576, detected by its panel ID; other IDs get the OTM1289A init), backlight, console rotated to landscape |
-| GPU | ✅ PowerVR GE8300 at 696 MHz: Vulkan (Mesa, patched), OpenGL 3.2 / OpenGL ES 3.1 through Zink. vkmark 265; RetroArch (mgba, gambatte, fceumm) at full rate under the cage compositor in Vulkan and OpenGL mode. PPSSPP's Qt frontend doesn't start (it requires desktop OpenGL 4.6) |
+| GPU | ✅ PowerVR GE8300 at 696 MHz: Vulkan (Mesa, patched), OpenGL 3.2 / OpenGL ES 3.1 through Zink. vkmark 469 (stock driver: 554, see docs/gpu-driver-progress.md); RetroArch (mgba, gambatte, fceumm) at full rate under the cage compositor in Vulkan and OpenGL mode. PPSSPP's Qt frontend doesn't start (it requires desktop OpenGL 4.6) |
 | Video decoding | ✅ H.264 and H.265 (bit-exact, up to 4K), MPEG-2; behind the IOMMU, zero-copy to the display |
 | Input | ✅ Buttons and both sticks (two UART microcontrollers) as one gamepad, power and volume keys, slider switch |
 | Wi-Fi | ✅ XR829, 2.4 GHz, HT40 + short GI: ~35-39 Mbit/s receive, ~30-32 Mbit/s send (iperf3, 40 MHz AP); stable MAC address. Station, access point (hotspot, `rootfs/root/ap-up.sh`) and station + AP at the same time. WPA2 recommended: WPA3 (SAE) works but is slow (management frame protection in the firmware), see docs/wifi-throughput.md |
@@ -42,6 +42,7 @@ patches/
 rootfs/          Files installed on the device
   etc/inittab           busybox init: mounts, watchdog, the scripts below, serial shell
   etc/usb-net.sh        USB network gadget (10.55.0.2) and SSH server at boot
+  etc/wifi-boot.sh      connects Wi-Fi at boot if /etc/wpa_supplicant/home.conf exists
   etc/audio-defaults.sh quiet mixer levels at boot
   root/wifi-up.sh       connects Wi-Fi with /etc/wpa_supplicant/home.conf
   root/edge-chroot.sh   Alpine edge chroot for the GPU/video userspace (Mesa, GStreamer)
@@ -65,9 +66,8 @@ Cross compiler: `aarch64-linux-gnu-`.
 ### Linux
 
 ```sh
-git clone https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
+git clone --branch v7.3.4 --depth 1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
 cd linux
-git checkout 26260251022fbc2f248a3d747a9b2b961b18d2d8
 git am /path/to/repo/patches/linux/*.patch
 cp /path/to/repo/patches/linux/trimui-a133-smartpro_defconfig arch/arm64/configs/
 ```
@@ -128,7 +128,8 @@ one of Alpine's `mesa-vulkan-imagination` package in the chroot on the device (s
 
 `image/assemble_image.sh` builds an SD card image from the U-Boot binary, kernel, device tree and
 a root file system: U-Boot at 128 KiB, a 64 MiB FAT32 boot partition with `Image`, the DTB and
-`extlinux/extlinux.conf`, then the root partition. The card used during development has U-Boot
+`extlinux/extlinux.conf`, then the root partition and optionally a `TRIMUIDATA` partition for the
+chroot. The card used during development has U-Boot
 at 8 KiB instead; the boot ROM boots from both. With an SD card in the slot, the device boots
 from it rather than from the eMMC.
 
@@ -140,7 +141,9 @@ USB.
 
 The root file system is a minimal Alpine Linux 3.22 with busybox init, plus the files in
 `rootfs/`. The USB-C charging port comes up as a USB network adapter at boot: the device is
-`10.55.0.2`, reachable over SSH (dropbear, key login).
+`10.55.0.2`, reachable over SSH (dropbear, key login). With a network in
+`/etc/wpa_supplicant/home.conf` it also joins Wi-Fi at boot, shows its address on the panel and takes
+SSH there.
 
 The GPU and video userspace (current Mesa, GStreamer) runs in an Alpine edge chroot that
 `rootfs/root/edge-chroot.sh` creates on an ext4 partition labelled `TRIMUIDATA` on the SD card
