@@ -1,0 +1,204 @@
+From 9b359c5dd530eb61463802830af635d6585a10cc Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 09:43:27 +0000
+Subject: [PATCH 27/29] pco, pvr: Calculate texture coordinates per vertex by
+ default
+
+It makes image filters up to 20% faster. Colours can differ by rounding,
+so there is an option to disable it: pvr_link_coords, in drirc or as an
+environment variable. The shader cache keeps both variants apart.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco.c                    | 11 +++++++++++
+ src/imagination/pco/pco.h                    |  1 +
+ src/imagination/pco/pco_debug.c              |  3 ---
+ src/imagination/pco/pco_internal.h           |  6 ++++--
+ src/imagination/pco/pco_nir.c                |  2 +-
+ src/imagination/pco/pco_nir_link_coords.c    |  7 +++++--
+ src/imagination/vulkan/pvr_drirc_gen.py      |  5 +++++
+ src/imagination/vulkan/pvr_physical_device.c | 14 +++++++++++++-
+ 8 files changed, 40 insertions(+), 9 deletions(-)
+
+diff --git a/src/imagination/pco/pco.c b/src/imagination/pco/pco.c
+index 5751d8f1..01a2a34e 100644
+--- a/src/imagination/pco/pco.c
++++ b/src/imagination/pco/pco.c
+@@ -83,6 +83,17 @@ void pco_ctx_update_dev_info(pco_ctx *ctx,
+    ctx->dev_info = dev_info;
+ }
+ 
++/**
++ * \brief Sets whether texture coordinates may be moved to the vertex shader.
++ *
++ * \param[in,out] ctx PCO compiler context.
++ * \param[in] link_coords Whether to move them, see pco_nir_link_coords().
++ */
++void pco_ctx_set_link_coords(pco_ctx *ctx, bool link_coords)
++{
++   ctx->link_coords = link_coords;
++}
++
+ /**
+  * \brief Allocates and sets up a PCO shader from a NIR shader.
+  *
+diff --git a/src/imagination/pco/pco.h b/src/imagination/pco/pco.h
+index 71b1eccf..20bea839 100644
+--- a/src/imagination/pco/pco.h
++++ b/src/imagination/pco/pco.h
+@@ -33,6 +33,7 @@ pco_ctx *pco_ctx_create(const struct pvr_device_info *dev_info,
+ void pco_ctx_setup_usclib(pco_ctx *ctx, const void *data, unsigned size);
+ void pco_ctx_update_dev_info(pco_ctx *ctx,
+                              const struct pvr_device_info *dev_info);
++void pco_ctx_set_link_coords(pco_ctx *ctx, bool link_coords);
+ const struct spirv_to_nir_options *pco_spirv_options(void);
+ const nir_shader_compiler_options *pco_nir_options(void);
+ 
+diff --git a/src/imagination/pco/pco_debug.c b/src/imagination/pco/pco_debug.c
+index fb81fcc8..f0cd5582 100644
+--- a/src/imagination/pco/pco_debug.c
++++ b/src/imagination/pco/pco_debug.c
+@@ -48,9 +48,6 @@ static const struct debug_named_value pco_debug_options[] = {
+    { "no_sop", PCO_DEBUG_NO_SOP, "Don't use F16SOP." },
+    { "no_imm_push", PCO_DEBUG_NO_IMM_PUSH, "Don't load immediates into shareds." },
+    { "no_post_ra", PCO_DEBUG_NO_POST_RA, "Don't optimize after RA." },
+-   { "link_coords",
+-     PCO_DEBUG_LINK_COORDS,
+-     "Move texture coordinates to the vertex shader (inexact)." },
+    { "no_itrsmp", PCO_DEBUG_NO_ITRSMP, "Don't use ITRSMP." },
+    { "ditr_fence", PCO_DEBUG_DITR_FENCE, "Always fence after DITR(P)." },
+    DEBUG_NAMED_VALUE_END,
+diff --git a/src/imagination/pco/pco_internal.h b/src/imagination/pco/pco_internal.h
+index 3b4454fc..34dacfbe 100644
+--- a/src/imagination/pco/pco_internal.h
++++ b/src/imagination/pco/pco_internal.h
+@@ -48,6 +48,9 @@ typedef struct _pco_ctx {
+ 
+    /** USC library. */
+    const nir_shader *usclib;
++
++   /** Whether to move texture coordinates to the vertex shader. */
++   bool link_coords;
+ } pco_ctx;
+ 
+ void pco_setup_spirv_options(
+@@ -77,8 +80,7 @@ enum pco_debug {
+    PCO_DEBUG_NO_SOP = BITFIELD64_BIT(13),
+    PCO_DEBUG_NO_POST_RA = BITFIELD64_BIT(14),
+    PCO_DEBUG_NO_IMM_PUSH = BITFIELD64_BIT(15),
+-   PCO_DEBUG_LINK_COORDS = BITFIELD64_BIT(16),
+-   PCO_DEBUG_NO_ITRSMP = BITFIELD64_BIT(17),
++   PCO_DEBUG_NO_ITRSMP = BITFIELD64_BIT(16),
+ };
+ 
+ extern uint64_t pco_debug;
+diff --git a/src/imagination/pco/pco_nir.c b/src/imagination/pco/pco_nir.c
+index 88190116..612d05d7 100644
+--- a/src/imagination/pco/pco_nir.c
++++ b/src/imagination/pco/pco_nir.c
+@@ -778,7 +778,7 @@ void pco_link_nir(pco_ctx *ctx,
+    if (nir_link_opt_varyings(producer, consumer))
+       pco_nir_opt(ctx, consumer, consumer_data, true);
+ 
+-   if (pco_nir_link_coords(producer, consumer)) {
++   if (ctx->link_coords && pco_nir_link_coords(producer, consumer)) {
+       nir_validate_shader(producer, "after pco_nir_link_coords");
+       nir_validate_shader(consumer, "after pco_nir_link_coords");
+       pco_nir_opt(ctx, producer, producer_data, true);
+diff --git a/src/imagination/pco/pco_nir_link_coords.c b/src/imagination/pco/pco_nir_link_coords.c
+index 670be318..f74d92a9 100644
+--- a/src/imagination/pco/pco_nir_link_coords.c
++++ b/src/imagination/pco/pco_nir_link_coords.c
+@@ -13,6 +13,10 @@
+  * per-draw offset. Interpolation is free, so interpolate the coordinate of each
+  * sample instead of calculating it for each pixel.
+  *
++ * The results can differ in the last bit, because interpolating a sum rounds
++ * differently than adding to an interpolated value. Vulkan allows that unless
++ * the shader asks for exact results, and those are left alone.
++ *
+  * Every varying costs vertex and parameter memory. That is only worth it for a
+  * few big triangles, so this is limited to vertex shaders that write a constant
+  * W: those draw screen aligned rectangles, not 3D meshes.
+@@ -403,8 +407,7 @@ static bool get_coords(struct link_state *state,
+  */
+ bool pco_nir_link_coords(nir_shader *producer, nir_shader *consumer)
+ {
+-   if (!PCO_DEBUG(LINK_COORDS) ||
+-       producer->info.stage != MESA_SHADER_VERTEX ||
++   if (producer->info.stage != MESA_SHADER_VERTEX ||
+        consumer->info.stage != MESA_SHADER_FRAGMENT)
+       return false;
+ 
+diff --git a/src/imagination/vulkan/pvr_drirc_gen.py b/src/imagination/vulkan/pvr_drirc_gen.py
+index aef105ca..d2f3bfd4 100644
+--- a/src/imagination/vulkan/pvr_drirc_gen.py
++++ b/src/imagination/vulkan/pvr_drirc_gen.py
+@@ -23,6 +23,11 @@ def declare_options():
+                                     valid_options=VALID_COMMON_VK_OPTIONS)
+     drirc_gen.add_common_vk_wsi_options(debug_options, performance_options)
+ 
++    performance_options.append(drirc_gen.DrircBool(
++        "pvr_link_coords", True,
++        "Calculate texture coordinates per vertex where possible (faster, colors can differ by rounding)",
++        c_name="link_coords"))
++
+     return [
+         drirc_gen.DrircSection("Debugging", debug_options, c_name="debug"),
+         drirc_gen.DrircSection("Performance", performance_options, c_name="performance"),
+diff --git a/src/imagination/vulkan/pvr_physical_device.c b/src/imagination/vulkan/pvr_physical_device.c
+index f87f6cda..c1e60f7a 100644
+--- a/src/imagination/vulkan/pvr_physical_device.c
++++ b/src/imagination/vulkan/pvr_physical_device.c
+@@ -1073,6 +1073,12 @@ static bool pvr_physical_device_get_properties(
+    return true;
+ }
+ 
++/** Options that change the compiled shaders. */
++static uint64_t pvr_get_compiler_flags(const struct pvr_instance *instance)
++{
++   return instance->drirc.performance.link_coords ? BITFIELD64_BIT(0) : 0;
++}
++
+ static bool pvr_physical_device_setup_pipeline_cache(
+    struct pvr_physical_device *const pdevice)
+ {
+@@ -1084,7 +1090,9 @@ static bool pvr_physical_device_setup_pipeline_cache(
+    _mesa_blake3_format(device_id, pdevice->device_uuid);
+    _mesa_blake3_format(driver_id, instance->driver_build_sha);
+ 
+-   pdevice->vk.disk_cache = disk_cache_create(device_id, driver_id, 0U);
++   pdevice->vk.disk_cache = disk_cache_create(device_id,
++                                              driver_id,
++                                              pvr_get_compiler_flags(instance));
+    return !!pdevice->vk.disk_cache;
+ #else
+    return true;
+@@ -1111,6 +1119,7 @@ pvr_get_cache_uuid(const struct pvr_physical_device *const pdevice,
+ {
+    const struct pvr_instance *instance = pdevice->instance;
+    static const char *cache_str = "cache";
++   const uint64_t compiler_flags = pvr_get_compiler_flags(instance);
+    blake3_hasher blake3_ctx;
+ 
+    _mesa_blake3_init(&blake3_ctx);
+@@ -1121,6 +1130,7 @@ pvr_get_cache_uuid(const struct pvr_physical_device *const pdevice,
+    _mesa_blake3_update(&blake3_ctx,
+                      instance->driver_build_sha,
+                      sizeof(instance->driver_build_sha));
++   _mesa_blake3_update(&blake3_ctx, &compiler_flags, sizeof(compiler_flags));
+    _mesa_blake3_final(&blake3_ctx, uuid_out);
+ }
+ 
+@@ -1326,6 +1336,8 @@ VkResult pvr_physical_device_init(struct pvr_physical_device *pdevice,
+                          "Failed to initialize PCO compiler context");
+       goto err_free_pipeline_cache;
+    }
++   pco_ctx_set_link_coords(pdevice->pco_ctx,
++                           instance->drirc.performance.link_coords);
+    pco_ctx_setup_usclib(pdevice->pco_ctx,
+                         pco_usclib_0_nir,
+                         sizeof(pco_usclib_0_nir));
+-- 
+2.53.0
+

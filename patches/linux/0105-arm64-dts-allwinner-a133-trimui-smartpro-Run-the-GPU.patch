@@ -1,0 +1,36 @@
+From 166bf75bf3f005ba3c5d708015c3786944fd09ff Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 09:38:59 +0000
+Subject: [PATCH] arm64: dts: allwinner: a133: trimui-smartpro: Run the GPU at
+ 702 MHz
+
+That is the rate of the stock firmware. The PLL can do it: its input and
+output dividers allow steps of 6 MHz, not only 24 MHz.
+
+Assisted-by: Claude Opus 5.6
+---
+ .../boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts      | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+index 0823d8597..015c396e2 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+@@ -264,11 +264,11 @@ &ehci1 {
+ 
+ &gpu {
+ 	/*
+-	 * The stock firmware runs the GPU at 700 MHz with vdd-gpu-sys at
+-	 * 0.9 V; the PLL steps in 24 MHz.
++	 * The same rate as with the stock firmware, which has vdd-gpu-sys at
++	 * 0.9 V.
+ 	 */
+ 	assigned-clocks = <&ccu CLK_GPU>;
+-	assigned-clock-rates = <696000000>;
++	assigned-clock-rates = <702000000>;
+ 	status = "okay";
+ };
+ 
+-- 
+2.53.0
+

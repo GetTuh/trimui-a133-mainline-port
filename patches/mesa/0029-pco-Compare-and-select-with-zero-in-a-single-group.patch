@@ -1,0 +1,411 @@
+From 30c4648d03d248cf3a1070bdd11991a1fc2c49e2 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 10:02:18 +0000
+Subject: [PATCH] pco: Compare and select with zero in a single group
+
+- If one choice is zero, any comparison fits in the group of the select.
+- Selects that share two conditions evaluate them only once.
+- F16SOP also clamps values that are in range already, if the other one of
+  the pair needs it.
+
+vkmark's cel scene needs 34 instead of 38 main groups: 354 -> 372 fps.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_map.py           |  70 +++++++++++++++
+ src/imagination/pco/pco_nir_algebraic.py |   9 +-
+ src/imagination/pco/pco_ops.py           |   2 +
+ src/imagination/pco/pco_pair.c           |   2 +
+ src/imagination/pco/pco_post_ra.c        |   2 +
+ src/imagination/pco/pco_sop.c            |  77 ++++++++++++++--
+ src/imagination/pco/pco_trans_nir.c      | 109 ++++++++++++++++-------
+ 7 files changed, 232 insertions(+), 39 deletions(-)
+
+diff --git a/src/imagination/pco/pco_map.py b/src/imagination/pco/pco_map.py
+index 7b6a0f1e..236606ae 100644
+--- a/src/imagination/pco/pco_map.py
++++ b/src/imagination/pco/pco_map.py
+@@ -2578,6 +2578,76 @@ group_map(O_CSEL,
+ )
+ 
+ # (src0 + src1) compared to zero ? src2 : src3
++# (src0 cmp src1) ? src2 : 0
++group_map(O_CMP_SEL,
++   hdr=(I_IGRP_HDR_MAIN, [
++      ('oporg', 'p0_p1_p2'),
++      ('olchk', OM_OLCHK),
++      ('w1p', False),
++      ('w0p', True),
++      ('cc', OM_EXEC_CND),
++      ('end', OM_END),
++      ('atom', OM_ATOM),
++      ('rpt', OM_RPT)
++   ]),
++   enc_ops=[
++      ('0', O_MBYP, ['ft0'], [SRC(0)]),
++      ('1', O_MBYP, ['ft1'], [SRC(1)]),
++      ('2_tst', O_TST, ['ftt', '_'], ['is1', 'is2'], [(OM_TST_OP_MAIN, OM_TST_OP_MAIN), (OM_TST_TYPE_MAIN, OM_TST_TYPE_MAIN)]),
++      ('2_pck', O_PCK, ['ft2'], ['_'], [(OM_PCK_FMT, 'zero')]),
++      ('2_mov', O_MOVC, [DEST(0), '_'], ['ftt', SRC(2), 'is4', '_', '_'])
++   ],
++   srcs=[
++      ('s[0]', ('0', SRC(0)), 's0'),
++      ('s[1]', ('2_mov', SRC(1)), 'fte'),
++      ('s[3]', ('1', SRC(0)), 's3'),
++   ],
++   iss=[
++      ('is[0]', 's1'),
++      ('is[1]', 'ft0'),
++      ('is[2]', 'ft1'),
++      ('is[4]', 'ft2'),
++   ],
++   dests=[
++      ('w[0]', ('2_mov', DEST(0)), 'w0'),
++   ]
++)
++
++# (src0 cmp src1) ? 0 : src2
++group_map(O_CMP_SELZ,
++   hdr=(I_IGRP_HDR_MAIN, [
++      ('oporg', 'p0_p1_p2'),
++      ('olchk', OM_OLCHK),
++      ('w1p', False),
++      ('w0p', True),
++      ('cc', OM_EXEC_CND),
++      ('end', OM_END),
++      ('atom', OM_ATOM),
++      ('rpt', OM_RPT)
++   ]),
++   enc_ops=[
++      ('0', O_MBYP, ['ft0'], [SRC(0)]),
++      ('1', O_MBYP, ['ft1'], [SRC(1)]),
++      ('2_tst', O_TST, ['ftt', '_'], ['is1', 'is2'], [(OM_TST_OP_MAIN, OM_TST_OP_MAIN), (OM_TST_TYPE_MAIN, OM_TST_TYPE_MAIN)]),
++      ('2_pck', O_PCK, ['ft2'], ['_'], [(OM_PCK_FMT, 'zero')]),
++      ('2_mov', O_MOVC, [DEST(0), '_'], ['ftt', 'ft2', SRC(2), '_', '_'])
++   ],
++   srcs=[
++      ('s[0]', ('0', SRC(0)), 's0'),
++      ('s[1]', ('2_mov', SRC(2)), 'is4'),
++      ('s[3]', ('1', SRC(0)), 's3'),
++   ],
++   iss=[
++      ('is[0]', 's1'),
++      ('is[1]', 'ft0'),
++      ('is[2]', 'ft1'),
++      ('is[4]', 'fte'),
++   ],
++   dests=[
++      ('w[0]', ('2_mov', DEST(0)), 'w0'),
++   ]
++)
++
+ group_map(O_FADD_CSEL,
+    hdr=(I_IGRP_HDR_MAIN, [
+       ('oporg', 'p0_p1_p2'),
+diff --git a/src/imagination/pco/pco_nir_algebraic.py b/src/imagination/pco/pco_nir_algebraic.py
+index 97bdd6ce..4699c648 100644
+--- a/src/imagination/pco/pco_nir_algebraic.py
++++ b/src/imagination/pco/pco_nir_algebraic.py
+@@ -84,9 +84,16 @@ for op0, var0 in (('flt', 0), ('flt', 1), ('fge', 0), ('fge', 1)):
+       search1 = (op1, 'c', '#d') if var1 == 0 else (op1, '#d', 'c')
+       cmp0 = (op0, 'a', 'b') if var0 == 0 else (op0, 'b', 'a')
+       cmp1 = (op1, 'c', 'd') if var1 == 0 else (op1, 'd', 'c')
+-      split_select.append((('bcsel@32', ('iand', search0, search1), 'e', 'f'),
++      split_select.append((('bcsel@32', ('iand(is_used_once)', search0, search1), 'e', 'f'),
+                            ('bcsel', cmp0, ('bcsel', cmp1, 'e', 'f'), 'f')))
+ 
++# If there are several selects, only do one of the comparisons for each of them.
++for op0, var0 in (('flt', 0), ('flt', 1), ('fge', 0), ('fge', 1)):
++   search0 = (op0, 'a', '#b') if var0 == 0 else (op0, '#b', 'a')
++   cmp0 = (op0, 'a', 'b') if var0 == 0 else (op0, 'b', 'a')
++   split_select.append((('iand', search0, ('flt', 0.0, 'c@32')),
++                        ('flt', 0.0, ('bcsel', cmp0, 'c', 0.0))))
++
+ lower_algebraic_late.extend(split_select)
+ 
+ # TODO: core-specific info.
+diff --git a/src/imagination/pco/pco_ops.py b/src/imagination/pco/pco_ops.py
+index 61afd5cd..b38b37c1 100644
+--- a/src/imagination/pco/pco_ops.py
++++ b/src/imagination/pco/pco_ops.py
+@@ -496,6 +496,8 @@ O_SCMP = hw_op('scmp', OM_ALU + [OM_TST_OP_MAIN], 1, 2, [], [[RM_ABS, RM_NEG], [
+ O_BCMP = hw_op('bcmp', OM_ALU + [OM_TST_OP_MAIN, OM_TST_TYPE_MAIN], 1, 2, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
+ O_BCSEL = hw_op('bcsel', OM_ALU, 1, 3, [], [[], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
+ O_CSEL = hw_op('csel', OM_ALU + [OM_TST_OP_MAIN, OM_TST_TYPE_MAIN], 1, 3, [], [[], [RM_ABS, RM_NEG], [RM_ABS, RM_NEG]])
++O_CMP_SEL = hw_op('cmp.sel', OM_ALU + [OM_TST_OP_MAIN, OM_TST_TYPE_MAIN], 1, 3, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG], []])
++O_CMP_SELZ = hw_op('cmp.selz', OM_ALU + [OM_TST_OP_MAIN, OM_TST_TYPE_MAIN], 1, 3, [], [[RM_ABS, RM_NEG], [RM_ABS, RM_NEG], []])
+ O_FADD_CSEL = hw_op('fadd.csel', OM_ALU + [OM_TST_OP_MAIN], 1, 4, [], [[RM_ABS, RM_NEG], [RM_ABS], [], [RM_ABS, RM_NEG]])
+ O_PSEL = hw_op('psel', OM_ALU, 1, 3)
+ O_PSEL_TRIG = hw_op('psel_trig', OM_ALU, 1, 3)
+diff --git a/src/imagination/pco/pco_pair.c b/src/imagination/pco/pco_pair.c
+index 09aa8fcf..1ad83384 100644
+--- a/src/imagination/pco/pco_pair.c
++++ b/src/imagination/pco/pco_pair.c
+@@ -304,6 +304,8 @@ static bool can_reorder(pco_instr *instr)
+    case PCO_OP_SCMP:
+    case PCO_OP_BCSEL:
+    case PCO_OP_CSEL:
++   case PCO_OP_CMP_SEL:
++   case PCO_OP_CMP_SELZ:
+    case PCO_OP_FADD_CSEL:
+    case PCO_OP_LOGICAL:
+    case PCO_OP_MBYP:
+diff --git a/src/imagination/pco/pco_post_ra.c b/src/imagination/pco/pco_post_ra.c
+index eab59276..a5ca65c9 100644
+--- a/src/imagination/pco/pco_post_ra.c
++++ b/src/imagination/pco/pco_post_ra.c
+@@ -110,6 +110,8 @@ static bool is_transparent(pco_instr *instr)
+    case PCO_OP_MIN:
+    case PCO_OP_MAX:
+    case PCO_OP_CSEL:
++   case PCO_OP_CMP_SEL:
++   case PCO_OP_CMP_SELZ:
+    case PCO_OP_FADD_CSEL:
+       return true;
+ 
+diff --git a/src/imagination/pco/pco_sop.c b/src/imagination/pco/pco_sop.c
+index 6ad5b8d1..8c52fa9e 100644
+--- a/src/imagination/pco/pco_sop.c
++++ b/src/imagination/pco/pco_sop.c
+@@ -349,9 +349,76 @@ static bool make_plain(struct sop_src *src)
+    return true;
+ }
+ 
++/** Whether clamping a value makes no difference. */
++static bool is_clamped(struct sop_ctx *ctx, pco_ref ref, unsigned depth)
++{
++   if (depth > 4 || pco_ref_has_mods_set(ref))
++      return false;
++
++   if (pco_refs_are_equal(ref, pco_zero, false) ||
++       pco_refs_are_equal(ref, pco_fone, false))
++      return true;
++
++   ref = resolve(ctx, ref);
++
++   /* Immediates that have been moved to shared registers. */
++   if (pco_ref_is_reg(ref) &&
++       pco_ref_get_reg_class(ref) == PCO_REG_CLASS_SHARED) {
++      const pco_common_data *common = &ctx->func->parent_shader->data.common;
++      unsigned reg = pco_ref_get_reg_index(ref);
++      if (pco_ref_has_mods_set(ref) || reg < common->imm_consts.start ||
++          reg >= common->imm_consts.start + common->imm_consts.count)
++         return false;
++
++      float val = uif(common->imm_data[reg - common->imm_consts.start]);
++      return val >= 0.0f && val <= 1.0f;
++   }
++
++   pco_instr *def = get_def(ctx, ref);
++   if (!def || pco_ref_has_mods_set(ref) || !pco_instr_has_rpt(def) ||
++       !pco_instr_has_exec_cnd(def) || !is_simple(def))
++      return false;
++
++   switch (def->op) {
++   case PCO_OP_MOV:
++      return is_clamped(ctx, def->src[0], depth + 1);
++
++   case PCO_OP_MOVI32: {
++      float val = uif(pco_ref_get_imm(def->src[0]));
++      return val >= 0.0f && val <= 1.0f;
++   }
++
++   case PCO_OP_FADD:
++   case PCO_OP_FMUL:
++   case PCO_OP_FMAD:
++      return pco_instr_get_sat(def);
++
++   case PCO_OP_BCSEL:
++   case PCO_OP_CSEL:
++      return is_clamped(ctx, def->src[1], depth + 1) &&
++             is_clamped(ctx, def->src[2], depth + 1);
++
++   case PCO_OP_CMP_SEL:
++   case PCO_OP_CMP_SELZ:
++      return is_clamped(ctx, def->src[2], depth + 1);
++
++   case PCO_OP_FADD_CSEL:
++      return is_clamped(ctx, def->src[2], depth + 1) &&
++             is_clamped(ctx, def->src[3], depth + 1);
++
++   default:
++      return false;
++   }
++}
++
+ /** Gives both sources of a pair the same factor and clamping. */
+-static bool unify(struct sop_src *s0, struct sop_src *s1)
++static bool unify(struct sop_ctx *ctx, struct sop_src *s0, struct sop_src *s1)
+ {
++   if (s0->sat && !s1->sat)
++      s1->sat = is_clamped(ctx, s1->a, 0);
++   else if (s1->sat && !s0->sat)
++      s0->sat = is_clamped(ctx, s0->a, 0);
++
+    bool has_m0 = !pco_ref_is_null(s0->m);
+    bool has_m1 = !pco_ref_is_null(s1->m);
+ 
+@@ -451,7 +518,7 @@ static bool lower_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+       }
+    }
+ 
+-   if (!unify(&src[0], &src[1]))
++   if (!unify(ctx, &src[0], &src[1]))
+       return false;
+ 
+    bool alpha_factor = false;
+@@ -468,10 +535,10 @@ static bool lower_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+                                     .a = alpha[0],
+                                     .m = pco_ref_null() };
+          split_sat(ctx, &src[3]);
+-         if (!unify(&src[2], &src[3]))
++         if (!unify(ctx, &src[2], &src[3]))
+             return false;
+       }
+-   } else if (!unify(&src[2], &src[3])) {
++   } else if (!unify(ctx, &src[2], &src[3])) {
+       return false;
+    }
+ 
+@@ -558,7 +625,7 @@ static bool lower_f16_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+          make_plain(&src[c]);
+    }
+ 
+-   if (!unify(&src[0], &src[1]))
++   if (!unify(ctx, &src[0], &src[1]))
+       return false;
+ 
+    pco_builder b = pco_builder_create(ctx->func, pco_cursor_before_instr(mov));
+diff --git a/src/imagination/pco/pco_trans_nir.c b/src/imagination/pco/pco_trans_nir.c
+index e6732976..3d41adfc 100644
+--- a/src/imagination/pco/pco_trans_nir.c
++++ b/src/imagination/pco/pco_trans_nir.c
+@@ -3773,6 +3773,57 @@ static inline bool can_subtract(double val)
+    return isfinite(val) && fabs(val) >= 0x1p-100;
+ }
+ 
++static bool is_zero(const nir_alu_src *src)
++{
++   return nir_src_is_const(src->src) &&
++          !nir_src_comp_as_uint(src->src, src->swizzle[0]);
++}
++
++/** Compares with a constant and selects, see trans_cmp_sel(). */
++static pco_instr *trans_cmp_const_sel(trans_ctx *tctx,
++                                      nir_alu_instr *cmp,
++                                      pco_ref dest,
++                                      pco_ref src1,
++                                      pco_ref src2)
++{
++   unsigned c = nir_src_is_const(cmp->src[0].src) ? 0 : 1;
++   if (!nir_src_is_const(cmp->src[c].src) ||
++       nir_src_is_const(cmp->src[!c].src))
++      return NULL;
++
++   double val =
++      nir_src_comp_as_float(cmp->src[c].src, cmp->src[c].swizzle[0]);
++   pco_ref var = pco_ref_nir_alu_src_t(cmp, !c, tctx);
++
++   /* Greater side minus the other one. */
++   bool gt = cmp->op == nir_op_flt;
++   bool var_greater = gt ? c == 0 : c == 1;
++   enum pco_tst_op_main tst_op_main = gt ? PCO_TST_OP_MAIN_GZERO
++                                         : PCO_TST_OP_MAIN_GEZERO;
++
++   if (val == 0.0 && var_greater) {
++      return pco_csel(&tctx->b,
++                      dest,
++                      var,
++                      src1,
++                      src2,
++                      .tst_op_main = tst_op_main,
++                      .tst_type_main = PCO_TST_TYPE_MAIN_F32);
++   }
++
++   if (!can_subtract(val))
++      return NULL;
++
++   pco_ref cst = pco_ref_nir_alu_src_t(cmp, c, tctx);
++   return pco_fadd_csel(&tctx->b,
++                        dest,
++                        pco_ref_neg(var_greater ? cst : var),
++                        var_greater ? var : cst,
++                        src1,
++                        src2,
++                        .tst_op_main = tst_op_main);
++}
++
+ /**
+  * \brief Translates a select along with the comparison it depends on.
+  *
+@@ -3809,42 +3860,34 @@ static pco_instr *trans_cmp_sel(trans_ctx *tctx,
+          return NULL;
+    }
+ 
+-   unsigned c = nir_src_is_const(cmp->src[0].src) ? 0 : 1;
+-   if (!nir_src_is_const(cmp->src[c].src) ||
+-       nir_src_is_const(cmp->src[!c].src))
+-      return NULL;
+-
+-   double val =
+-      nir_src_comp_as_float(cmp->src[c].src, cmp->src[c].swizzle[0]);
+-   pco_ref var = pco_ref_nir_alu_src_t(cmp, !c, tctx);
+-
+-   /* Greater side minus the other one. */
+-   bool gt = cmp->op == nir_op_flt;
+-   bool var_greater = gt ? c == 0 : c == 1;
+-   enum pco_tst_op_main tst_op_main = gt ? PCO_TST_OP_MAIN_GZERO
+-                                         : PCO_TST_OP_MAIN_GEZERO;
++   pco_instr *instr = trans_cmp_const_sel(tctx, cmp, dest, src1, src2);
++   if (instr)
++      return instr;
+ 
+-   if (val == 0.0 && var_greater) {
+-      return pco_csel(&tctx->b,
+-                      dest,
+-                      var,
+-                      src1,
+-                      src2,
+-                      .tst_op_main = tst_op_main,
+-                      .tst_type_main = PCO_TST_TYPE_MAIN_F32);
+-   }
+-
+-   if (!can_subtract(val))
++   /* One of the choices can be zero for free. */
++   bool zero1 = is_zero(&alu->src[1]);
++   if (!zero1 && !is_zero(&alu->src[2]))
+       return NULL;
+ 
+-   pco_ref cst = pco_ref_nir_alu_src_t(cmp, c, tctx);
+-   return pco_fadd_csel(&tctx->b,
+-                        dest,
+-                        pco_ref_neg(var_greater ? cst : var),
+-                        var_greater ? var : cst,
+-                        src1,
+-                        src2,
+-                        .tst_op_main = tst_op_main);
++   pco_ref cmp0 = pco_ref_nir_alu_src_t(cmp, 0, tctx);
++   pco_ref cmp1 = pco_ref_nir_alu_src_t(cmp, 1, tctx);
++   enum pco_tst_op_main tst_op_main = to_tst_op_main(cmp->op);
++   enum pco_tst_type_main tst_type_main = to_tst_type_main(cmp->op, cmp0);
++
++   return zero1 ? pco_cmp_selz(&tctx->b,
++                               dest,
++                               cmp0,
++                               cmp1,
++                               src2,
++                               .tst_op_main = tst_op_main,
++                               .tst_type_main = tst_type_main)
++                : pco_cmp_sel(&tctx->b,
++                              dest,
++                              cmp0,
++                              cmp1,
++                              src1,
++                              .tst_op_main = tst_op_main,
++                              .tst_type_main = tst_type_main);
+ }
+ 
+ /**
+-- 
+2.53.0
+

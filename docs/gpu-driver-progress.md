@@ -17,27 +17,27 @@ correctness suite passes.
 
 | vkmark, 1280x720 headless, fps | open, start | open, now | stock | now vs stock |
 |---|---|---|---|---|
-| clear | 606 | 1021 | 1066 | 96% |
+| clear | 606 | 1023 | 1066 | 96% |
 | vertex | 391 | 637 | 663 | 96% |
-| texture |  | 622 | 640 | 97% |
+| texture |  | 621 | 640 | 97% |
 | texture anisotropy=16 | 373 | 590 | 633 | 93% |
 | shading gouraud |  | 495 | 523 | 95% |
-| shading blinn-phong-inf |  | 468 | 518 | 90% |
-| shading phong | 126 | 377 | 422 | 89% |
-| shading cel |  | 356 | 386 | 92% |
-| effect2d edge |  | 307 | 329 | 93% |
-| effect2d blur | 47 | 99 | 121 | 82% |
+| shading blinn-phong-inf |  | 496 | 518 | 96% |
+| shading phong | 126 | 402 | 422 | 95% |
+| shading cel |  | 383 | 386 | 99% |
+| effect2d edge |  | 340 | 329 | 103% |
+| effect2d blur | 47 | 118 | 121 | 98% |
 | desktop | 216 | 358 | 376 | 95% |
-| cube |  | 838 | 874 | 96% |
-| **total score** | **267** | **523** | **554** | **94%** |
+| cube |  | 844 | 874 | 97% |
+| **total score** | **267** | **534** | **554** | **96%** |
 
-**Stock is not beaten**, except for the plain texture pass, which is about equal. "Now" is one full run of vkmark's
-default list (13 scenes with `vertex` twice, 10 s each, 68 -> 82 C) with Mesa 0024, Linux 0104 and `cpufreq.sh`.
-Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019. Stock is one full run on another unit. About 1-2% of the gain in
+**Stock is only beaten in edge.** cel is within 1%, blur within 3%, everything else is behind. "Now" is one full run of vkmark's
+default list (13 runs with `vertex` twice, 10 s each, 64 -> 84 C) with Mesa 0029, Linux 0105 and `cpufreq.sh`.
+Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. Stock is one full run on another unit. About 1-2% of the gain in
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
+Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0105`.
 
 ## Done
 
@@ -131,10 +131,19 @@ Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
   coordinates, no temps for them. Fences for iterations are placed after waits are final, and the allocator avoids
   them. edge 274 -> 309, blur 97 -> 100 (2 s runs, not the full list). 74 fragment, 16 mesh and 60 blend images are
   identical, the suite passes.
-- **Texture coordinates calculated per vertex** (`pco_nir_link_coords.c`), **off by default**: `PCO_DEBUG=link_coords`.
-  edge 338-350, blur 117-119. It changes 18 of 74 images by up to 1/255 because interpolating a sum rounds differently
-  than adding after interpolation. That breaks the "same images" rule. The comparison with it on was done before the
-  last allocator change.
+- **Texture coordinates calculated per vertex** (`pco_nir_link_coords.c`), **on by default** since 2026-12-28 (decided by
+  the project owner). edge 309 -> 338-350, blur 100 -> 117-119. It changes 18 of 76 images and the 20 blended `tex1`
+  images, all by at most 1/255, because interpolating a sum rounds differently than adding after interpolation.
+  - **Switch**: the driver option `pvr_link_coords`. With `false` all 76 images are identical to the original driver.
+    For one program: `pvr_link_coords=false <program>`. For all or some of them, in `/etc/drirc` or `~/.drirc`:
+    `<driconf><device driver="pvr"><application name="all"><option name="pvr_link_coords" value="false"/>`
+    `</application></device></driconf>` (add `executable="..."` to `application` for a single program).
+    Only `true` and `false` work, `0` is ignored. The shader cache keeps both variants apart (tested).
+  - **Bug found before turning it on**: the vertex shader read uniforms that the application had only synchronised for
+    the fragment shader. 10 of 10 frames had old uniforms after a barrier or an event. Barriers, events and semaphores
+    for uniforms now include the geometry job. Test: `tools/gpu/vklink.c`.
+  - The state before is tagged `checkpoint-before-link-coords` in all three repositories, and the driver is on the
+    console as `/mnt/data/edge/root/checkpoint/before-link-coords.so`.
 
 - **Compare with a constant and select in one group** (`O_FADD_CSEL`): cel 40 -> 39 main groups and one bitwise group
   less, 336 -> 345 fps (stock 386), phong unchanged at 366 (stock 422). All test images identical, plus a shader with
@@ -143,7 +152,18 @@ Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
 - **Reordering for pairs** (`reorder_block` in `pco_pair.c`), newer than the table: phong 368 -> 380, cel 347 -> 354,
   blinn-phong-inf 454 -> 469 in 2 s runs. Images identical, suite passes.
 
+- **Common products factored out** (`pco_nir_factor.c`): `(r * k) * x, (g * k) * x, (b * k) * x` becomes `t = k * x` and
+  one multiplication per channel. phong 32 -> 29 main groups, 380 -> 389 fps; blinn-phong-inf 18 -> 16, 469 -> 473.
+  It reorders multiplications, like Mesa's other inexact optimisations. No test image changed.
+- **Compare and select with zero in one group** (`O_CMP_SEL`, `O_CMP_SELZ`), conditions shared by several selects are only
+  evaluated once, and F16SOP clamps for both channels if one of them is in range anyway. cel 37 -> 34 main groups,
+  354 -> 372 fps. New test shader `tools/gpu/cmpzero.frag`. It and `minmax` caught two compiler aborts in the first
+  versions, both fixed. With `pvr_link_coords=false`: 78/78 fragment, 16 mesh, 60/60 blend images identical, suite passes.
+
 ## Findings
+
+- The light scenes (vertex, texture, gouraud, desktop, clear) did not get faster with 702 instead of 696 MHz (full runs
+  before and after). So the GPU core clock doesn't limit them. Memory latency is a candidate, not proven.
 
 - Fewer groups are not faster if they read more than 4 different temps: there are 4 banks, so that always takes another
   cycle. The first version of the reordering ignored it: cel had 2 groups less and went from 347 to 337 fps.
@@ -177,7 +197,14 @@ Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
 
 - **A uniform buffer read costs about 2 ms per full-screen pass.** `flat` 2.0 ms, one UBO vec4 3.4 ms,
   four separate UBO vec4 11.6 ms. Every pixel loads the value from memory again.
-- **Clocks are the same** (open 696 MHz, stock 702 MHz), so the whole gap is software.
+- **Clocks compared with stock** (2026-12-28, clock controller dumps in `vendor-notes/gpu_regdump` and live values):
+  - GPU: was 696 MHz, stock has 702 MHz. **Fixed** (Linux 0105). The PLL register now has the same dividers as on stock.
+    phong 380 -> 383, cel 354 -> 357.
+  - DRAM 792 MHz, MBUS 528 MHz, AXI = CPU / 2, AHB 200 MHz: the same as on stock.
+  - CPU: runs at the speed it reports (cycles counted at 408, 816, 1200 and 1464 MHz). `schedutil` picks 1080 MHz in
+    light scenes; locked to 1464 MHz clear and cube only gain 1% and 0.6%. So it stays at `schedutil`.
+  - Which governor stock used in its benchmark run isn't known.
+  - `/etc/cpufreq.sh` is applied after a reboot (tested).
 - Constants that are not in the constant table are loaded again for each use (0.8 four times in phong).
 
 - **Varyings**: the first one costs 0.23 ms per frame in the mesh scenes, no matter how many components or whether
@@ -226,9 +253,12 @@ Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
 - [ ] Compare and select in one group (cel uses two in several places).
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
 
-- [ ] Decide whether `link_coords` may be on by default. Without it edge (309 of 329) and blur (100 of 121) stay below
-  stock.
-- [ ] cel needs about 0.23 ms per frame less to match stock, phong 0.26 ms, blinn-phong-inf 0.2 ms.
+- [ ] Per frame still missing to match stock: phong 0.12 ms, blinn-phong-inf 0.09, gouraud 0.11, cel 0.02, blur 0.2, aniso16 0.12,
+      desktop 0.13, vertex 0.06, texture 0.05, cube and clear 0.04.
+
+- [ ] `pvr_power_get returned error -22, attempting recovery` appeared twice in the kernel log on 2026-12-28 while three
+      test programs ran at once (GPU at 702 MHz, about the time a test build of the compiler was aborting in a loop). The
+      driver recovered. Repeating the load gave no new error. Cause unknown, also whether it happened at 696 MHz.
 
 ## Failed or dropped
 
@@ -263,6 +293,9 @@ Patches: `patches/mesa/0011` to `0025`, `patches/linux/0101` to `0104`.
 - `tools/gpu/vkdep.c`: dependencies between submissions, fragment -> vertex.
 - The patched kernel driver as a module, without touching the boot kernel (only until the next reboot):
   `sh /root/gpudrv.sh dev /root/powervr_dev.ko` on the console, `sh /root/gpudrv.sh orig` to go back.
+- `tools/gpu/vklink.c` (`link.vert`, `link.frag`): uniforms that are only synchronised for the fragment shader.
+- `tools/gpu/blmax.sh`: largest difference of blended images. Comparison images need about 280 MB per driver in the
+  chroot's `/tmp`: delete them, a full card makes tests fail with MISSING.
 - `tools/gpu/pmcmp.sh`, `blcmp.sh`: compare mesh and blend images of two drivers. `vkfs mesh=<cols>x<rows>` draws an
   indexed grid (shaders `mesh.vert`, `m_*.frag`).
 - `tools/gpu/fwtrace.sh`, `fwtrace_jobs.py`: firmware trace of a vkmark scene, and when each job was kicked, unblocked
