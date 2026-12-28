@@ -124,6 +124,8 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
 24. **Registers are allocated in as few blocks of 8 temps as possible** (Mesa 0020). 74/74 images identical, suite
     passes. No vkmark shader needs fewer blocks with it so far. edge 270 -> 281 and blur 93 -> 96 are a luckier
     register assignment (see below), not a rule. Not in the vkmark table yet.
+25. **Register bank collisions avoided, temps allocated per vector component** (Mesa 0021). phong 351 -> 365,
+    cel 330 -> 335. 74/74 fragment and all mesh images identical, suite passes.
 
 ## Findings
 
@@ -160,12 +162,15 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
   to nothing there (a trivial vertex shader gives the same fps).
 - **Memory setup is the same as on stock**: DRAM 792 MHz, memory bus registers; refresh timing fits the chip (180 ns
   every 3.9 us). The other DRAM controller timings of stock are not known.
-- **Temps are reserved in blocks of 8**: the same shader runs at 332 fps with up to 8, 314 with 9-16, 279 with 17-24.
-  cel needs 17, so one less should give about 10%. phong and edge need 13.
-- **The register assignment changes the speed by up to 20%**: 42 random assignments of the edge shader (same 17
-  groups, up to 16 temps) gave 234 to 284 fps, median about 265. The reason is unknown. About 35 features were
-  checked (same bank modulo 2/4/8, texture results or coordinates across a boundary, overlap, forwarding); the best
-  correlation is 0.40, no more than chance with that many. Needs a test with one difference at a time.
+- **Temps are in 4 banks**, in the order 0 1 2 3 3 2 1 0, repeating every 8. A group that reads two temps of the same
+  bank, or writes two, needs another cycle, and a group that waits for its result stalls. A chain of dependent MADs
+  takes 16.5 or 23 ms depending only on the register numbers. It matters over at least 3 groups of distance, less
+  with each. Independent groups don't care. Measured by setting the registers of every group by hand.
+- **The number of temps only matters for shaders that wait for textures**: edge 274 fps with 16, 244 with 17-24, 231
+  with 25-32, 193 with 48. blur 97, 95, 91, 79. cel and phong run at the same speed with 16 to 48 (an earlier version
+  of this document claimed otherwise).
+- The bank rule explains only a part of the spread of edge (234 to 284 fps with random registers, correlation 0.33).
+  There must be another rule for texture reads.
 - Fewer system calls would not help: 100 extra ones per submission don't make cube or clear slower.
 
 ## To check next
@@ -193,8 +198,8 @@ Patches: `patches/mesa/0011` to `0019`, `patches/linux/0101` to `0104`.
       whether a partial render keeps its contents with the background object's tag disabled.
 - [ ] 16-bit math where a shader allows it (`RelaxedPrecision`). Likely what stock does in blur (not
       checked), but vkmark's shaders don't ask for it, so it would not be correct to do it there.
-- [ ] cel with 16 temps instead of 17. phong and edge with 8 instead of 13 (hard).
-- [ ] What makes one register assignment faster than another.
+- [ ] edge with 8 temps instead of 13 (hard).
+- [ ] Which registers make texture reads slow.
 - [ ] Compare and select in one group (cel uses two in several places).
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
 
