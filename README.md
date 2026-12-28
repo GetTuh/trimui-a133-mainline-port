@@ -42,6 +42,7 @@ patches/
 rootfs/          Files installed on the device
   etc/inittab           busybox init: mounts, watchdog, the scripts below, serial shell
   etc/usb-net.sh        USB network gadget (10.55.0.2) and SSH server at boot
+  etc/xr829-firmware.sh copies the Wi-Fi and Bluetooth firmware from the stock system at the first start
   etc/wifi-boot.sh      connects Wi-Fi at boot if /etc/wpa_supplicant/home.conf exists
   etc/audio-defaults.sh quiet mixer levels at boot
   root/wifi-up.sh       connects Wi-Fi with /etc/wpa_supplicant/home.conf
@@ -72,13 +73,14 @@ git am /path/to/repo/patches/linux/*.patch
 cp /path/to/repo/patches/linux/trimui-a133-smartpro_defconfig arch/arm64/configs/
 ```
 
-The config builds the GPU and Wi-Fi firmware into the kernel, from `firmware/` in the kernel tree:
+The config builds the GPU firmware into the kernel, from `firmware/` in the kernel tree:
+`firmware/powervr/rogue_22.102.54.38_v1.fw` from Imagination's
+[linux-firmware fork](https://gitlab.freedesktop.org/imagination/linux-firmware/-/tree/powervr),
+branch `powervr`. It may be passed on with its licence, [`licenses/LICENSE.powervr`](licenses/LICENSE.powervr).
 
-- `firmware/powervr/rogue_22.102.54.38_v1.fw` from Imagination's
-  [linux-firmware fork](https://gitlab.freedesktop.org/imagination/linux-firmware/-/tree/powervr),
-  branch `powervr`.
-- `firmware/xr829/boot_xr829.bin`, `fw_xr829.bin` and `sdd_xr829.bin` from `/lib/firmware` of
-  the stock firmware. They aren't redistributable, so take them from your own device.
+The firmware of the Wi-Fi and Bluetooth chip has no licence that allows that, so it isn't included anywhere.
+`/etc/xr829-firmware.sh` copies it at the first start from the stock system on the console's internal storage,
+which it only reads.
 
 ```sh
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- trimui-a133-smartpro_defconfig

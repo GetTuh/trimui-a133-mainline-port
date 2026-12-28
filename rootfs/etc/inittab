@@ -12,6 +12,7 @@
 ::sysinit:/sbin/watchdog -T 16 -t 5 /dev/watchdog
 ::sysinit:/etc/audio-defaults.sh
 ::sysinit:/etc/usb-net.sh
+::sysinit:/bin/sh -c "/etc/xr829-firmware.sh > /tmp/xr829.log 2>&1"
 ::sysinit:/etc/wifi-boot.sh
 ::sysinit:/etc/bt-up.sh
 ::sysinit:/etc/wake-sources.sh
