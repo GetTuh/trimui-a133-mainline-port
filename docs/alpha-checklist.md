@@ -8,12 +8,10 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 2. A new idea goes to **Parking lot**, not into the open milestone.
 3. A bug stops the open milestone only if it breaks its "Done when" line. Otherwise it goes to **Known issues**.
 
-**Open now: M2** (M1 is done except for one step that waits for the user)
+**Open now: M2** (M1 done 2026-12-28)
 
 ## Waiting for the user
 
-- M1: choose Shut down in the menu, turn the console on again; then the card is checked for errors
-- M1: do buttons and picture look right on the real screen with our own image?
 - M2: flash a spare card with the file and start it
 
 ## M1: Our own image starts
@@ -23,7 +21,8 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   and sound server fine)
 - [x] One image that has all fixes (libseat, game launcher, RetroArch): starts with a fresh writable layer; NES, Mega Drive and PSP start on it
 - [x] Clean restart from the menu's own route: 5 of 5 on that image, no file system errors
-- [ ] Clean shutdown from the menu: needs somebody to turn the console on again
+- [x] Clean shutdown from the menu (once, by the user, 2026-12-28): no file system errors at the next start, 0 sectors written to the internal
+  storage. The user: "everything seems to function perfectly"
 - [x] The internal storage is never written (0 sectors after each of the 5 restarts)
 - [x] A broken image falls back to Knulli's system by itself (happened twice: menu didn't start, image file cut off)
 
