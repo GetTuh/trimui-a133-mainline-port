@@ -298,6 +298,13 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 
 ## To check next
 
+- [ ] **CPU time of the driver in a real game** (2026-12-28, "Sparta", a recompiled PSP game with its own Vulkan renderer, first
+      fight, `os/sparta-run.sh`): 21.6 fps in sway at 82 °C and 1.7 GHz, its log on stock says 28 to 31 (other conditions: direct
+      to the panel, cooler). Its render thread is at 87% of a core (66 ms a frame including waits, stock 37 to 47), the GPU at 73%.
+      So look at the cost of recording first: 15 passes, 800 draws, 5 copies a frame. The game was written and tuned for stock.
+- [ ] `VK_EXT_attachment_feedback_loop_layout` (written, `vkfbloop` passes in 4 of 4 cases, including barriers inside of a pass):
+      copies 13 -> 5 a frame in that game, frame rate unchanged. Full image comparison not done yet, not installed.
+- [ ] Timestamp queries: the driver reports none (`timestampValidBits = 0`), games can't measure the GPU.
 - [x] Uniform buffers in shared registers. [x] Tile buffer copies. [x] Fences. [x] F16 blending.
 - [x] What still makes phong and blur slow: number of groups, see "Where to continue".
 - [ ] Texture results as 16-bit floats, so that they need no packing before blending.

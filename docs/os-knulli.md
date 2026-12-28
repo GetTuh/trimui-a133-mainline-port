@@ -2,8 +2,8 @@
 
 Goal: a Buildroot system with EmulationStation like Knulli's, on this repository's boot chain, kernel and open GPU driver.
 Status 2026-12-28: EmulationStation and Doom (RetroArch, prboom) run on Linux 7.3.4 and the open driver, with sound and
-buttons, in sway from Knulli's own chroot. Menu scrolling 59 fps, Doom 59 fps with 77% idle CPU. Started by hand with
-`os/knulli-es.sh`.
+buttons, in sway from Knulli's own chroot. Menu scrolling 59 fps, Doom 59 fps with 77% idle CPU. The console
+boots straight into the menu (`os/tsp-autostart.sh`).
 
 ## How the test system is built
 
@@ -62,12 +62,17 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 - `S12populateshare` creates the folders in `/userdata`; it is safe (copies only). Without `system/logs` no game starts.
 - Sound: PipeWire with a fixed sink for `hw:0,0` (`os/layer/etc/pipewire`).
 - The menu ran at 20 to 30 fps at first: see Mesa 0031 and 0032 in `gpu-driver-progress.md`. Measure with `os/esfps.sh`.
-- The panel ID can't be read on some boots, the screen then stayed dark. Linux 0109 assumes the ER68576. Not confirmed yet:
-  the boot after it could read the ID again.
+- The panel ID can't be read on some boots, the screen then stayed dark. Linux 0109 assumes the ER68576. 2026-12-28: a boot
+  with "panel ID read 0xda failed (-5), using ER68576", the panel attached and sway drew on it.
+- Start at boot: `/etc/inittab` has `::once:/etc/tsp-autostart.sh`. It starts the menu again if it stops (gives up after 3 times
+  within 20 s each), sets the saved volume, and restarts or turns off when EmulationStation asks for it. An empty file `noknulli`
+  on the card's FAT partition turns it off. SSH doesn't depend on it. Tests that need the screen: `touch /tmp/es-hold`.
+  Tested: boot, crash of EmulationStation. Not yet: restart and turning off from the menu.
 
 ## To check
 
-- [ ] `mklayer.py` should add `es_input_entry.xml` to Knulli's `es_input.cfg` itself; it is done by hand now.
+- [ ] Restart and turn off from the menu.
+- [x] `mklayer.py` adds `es_input_entry.xml` to Knulli's `es_input.cfg` (a layer built with it isn't installed yet).
 
 - [x] Sound (runs; volume buttons not done). [x] A game in RetroArch (Doom).
 - [ ] Other cores and the standalone emulators. [ ] Hotkeys in games (evmapy reports 0 devices). [ ] Leaving a game with the buttons.

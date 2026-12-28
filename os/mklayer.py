@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""mklayer.py <ubuntu arm64 root> <mesa DESTDIR> <libSDL2 file> <layer source> <output dir>
+"""mklayer.py <ubuntu arm64 root> <mesa DESTDIR> <libSDL2 file> <layer source> <output dir> <es_input.cfg of Knulli>
 
 Puts together the directory that is mounted on top of Knulli's system:
 Mesa and SDL2 instead of the closed driver's versions, sway in /opt/tsp and this repository's scripts.
 """
 import os, re, shutil, stat, subprocess, sys
 
-root, mesa, sdl, src, out = sys.argv[1:]
+root, mesa, sdl, src, out, es_input = sys.argv[1:]
 libdir = f"{root}/usr/lib/aarch64-linux-gnu"
 # Part of Knulli's system, or replaced by our Mesa
 SYSTEM = re.compile(r"^(ld-linux|libc\.so|libm\.so|libdl\.|librt\.|libpthread\.|libresolv\.|libstdc\+\+|libgcc_s|libudev\.|"
@@ -87,4 +87,14 @@ for f in os.listdir(f"{mesa}/usr/share/vulkan/icd.d"):
     open(f"{icd}/powervr_mesa_icd.json", "w").write(t)
 # Hide the closed driver's entry (overlayfs whiteouts need root: an empty manifest is skipped by the loader)
 shutil.copy(f"{icd}/powervr_mesa_icd.json", f"{icd}/mali_icd.json")
+# Buttons for EmulationStation and the emulators' settings
+t = open(es_input, encoding="utf-8").read()
+if "TrimUI Smart Pro Gamepad" not in t:
+    entry = open(f"{os.path.dirname(os.path.abspath(__file__))}/es_input_entry.xml", encoding="utf-8").read()
+    if t.count("</inputList>") != 1:
+        sys.exit(f"{es_input}: expected one </inputList>")
+    t = t.replace("</inputList>", entry.rstrip("\n") + "\n</inputList>")
+p = f"{out}/usr/share/emulationstation/es_input.cfg"
+os.makedirs(os.path.dirname(p), exist_ok=True)
+open(p, "w", encoding="utf-8").write(t)
 print("layer:", subprocess.run(["du", "-sh", out], capture_output=True, text=True).stdout.split()[0])
