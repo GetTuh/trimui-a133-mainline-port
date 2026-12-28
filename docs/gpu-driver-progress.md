@@ -315,7 +315,7 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 - [x] Development probe hooks removed, patches exported, final build rechecked.
 - [ ] Constants loaded per draw in compute shaders with complex control flow: no dedicated test yet.
 - [x] Boot a kernel with 0101 to 0104 built in.
-- [ ] **Screen stays black after some boots**: the panel ID read fails with -5 (EIO) and the driver picks the
+- [x] **Screen stays black after some boots** (fixed by Linux 0111, see os-knulli.md): the panel ID read fails with -5 (EIO) and the driver picks the
       init sequence of the wrong controller. 0102 retries 5 times, 20 ms apart, and that was **not enough** on the
       first boot of 7.3.4-00104 (all 5 failed). Not understood yet. A reboot fixed it once before. Ideas: print the RX register to see what
       the panel answers, reset the panel again before a retry (but the ER68576 stays dark after a second reset

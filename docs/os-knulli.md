@@ -62,15 +62,19 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 - `S12populateshare` creates the folders in `/userdata`; it is safe (copies only). Without `system/logs` no game starts.
 - Sound: PipeWire with a fixed sink for `hw:0,0` (`os/layer/etc/pipewire`).
 - The menu ran at 20 to 30 fps at first: see Mesa 0031 and 0032 in `gpu-driver-progress.md`. Measure with `os/esfps.sh`.
-- **Black screen after some restarts.** The panel ID read fails (`panel ID read 0xda failed (-5)`), at boot and after each wake-up. Linux
-  0109 then assumes the ER68576, but that is **not a fix**: 2026-12-28, the user saw a black screen in such a boot, while sway drew
-  59 fps, the backlight was on and the display controller active. Sleep and wake, and display off and on (3 times), didn't help.
-  Idea: a restart resets the panel a second time without cutting its power (`vcc-lcd-1`, `vcc-lcd-2` are always on). To check:
-  does turning off fully and on again bring it back? Then power-cycle the panel before its reset, as the stock boot loader does.
+- **Black screen after some restarts: fixed by Linux 0111.** The panel ID read failed (`panel ID read 0xda failed (-5)`) and the panel
+  stayed dark while sway drew 59 fps with the backlight on. The restart was only a reset of the SoC, which leaves the panel powered, and
+  the panel is then reset a second time without a power cycle. Turning off and on brought it back. Now the restart goes through
+  the AXP717 (register 0x27 bit 1: all rails off and on). Same kernel, 2026-12-28: after the old kind of restart the ID read failed,
+  after the next one through the AXP717 the panel answered. 0109 (assume the ER68576) doesn't help in that case.
+  Screenshots don't show this problem: they are taken before the display controller. Check `dmesg | grep "panel ID"`.
+  Still possible after a reset by the watchdog.
+- Buttons in RetroArch (Knulli's defaults): Menu + B menu, Menu + Start quit, Menu + Y save, Menu + X load. Presses written to the
+  gamepad's event device can't test combinations: the driver keeps reporting the real state and releases them.
 - Start at boot: `/etc/inittab` has `::once:/etc/tsp-autostart.sh`. It starts the menu again if it stops (gives up after 3 times
   within 20 s each), sets the saved volume, and restarts or turns off when EmulationStation asks for it. An empty file `noknulli`
   on the card's FAT partition turns it off. SSH doesn't depend on it. Tests that need the screen: `touch /tmp/es-hold`.
-  Tested: boot, crash of EmulationStation, `knulli-shutdown -r`. Not yet: turning off.
+  Tested: boot, crash of EmulationStation, `knulli-shutdown -r` and `-s`.
 - Volume keys, brightness (Menu + volume), the power button (short: suspend, long: turn off) and screenshots are Knulli's own
   scripts, started by its `thd` (triggerhappy). `shutdown`, `halt` and `reboot` are replaced in the layer: they leave a note for
   `tsp-autostart.sh`, outside of the chroot. Knulli's Wi-Fi/USB suspend hook is switched off, mainline doesn't need it.
