@@ -9,39 +9,34 @@ correctness suite passes.
 
 ## Where it stands
 
-| vkpass, 720x1280, median ms | open, start | open, now | stock |
+| vkpass, 720x1280, median ms | open | stock |
+|---|---|---|
+| flat | 1.69 | 1.63 |
+| texture | **2.47** | 2.54 |
+| texture, blended over a background | **2.62** | 2.63 |
+
+| 1280x720 headless, fps really drawn | open | stock | open vs stock |
 |---|---|---|---|
-| flat | 2.00 | 1.70 | 1.63 |
-| texture | 2.51 | **2.50** | 2.54 |
-| texture, blended over a background | 6.00 | 2.78 | 2.63 |
+| clear | 1012 | 1058 | 96% |
+| vertex | 625 | 644 | 97% |
+| texture | 616 | 624 | 99% |
+| texture anisotropy=16 | 589 | 619 | 95% |
+| shading gouraud | 494 | 504 | 98% |
+| shading blinn-phong-inf | 494 | 499 | 99% |
+| shading phong | 401 | 403 | 100% |
+| shading cel | 382 | 367 | 104% |
+| effect2d edge | 339 | 311 | 109% |
+| effect2d blur | 118 | 104 | 113% |
+| desktop | 356 | 355 | 100% |
+| cube | 836 | 861 | 97% |
+| average of the 12 scenes | 522 | 529 | 99% |
 
-| 1280x720 headless, fps really drawn | open, start | open, now | stock | now vs stock |
-|---|---|---|---|---|
-| clear | 606 | 1023 | 1058 | 97% |
-| vertex | 391 | 631 | 644 | 98% |
-| texture |  | 623 | 624 | 100% |
-| texture anisotropy=16 | 373 | 593 | 619 | 96% |
-| shading gouraud |  | 498 | 504 | 99% |
-| shading blinn-phong-inf |  | 497 | 499 | 100% |
-| shading phong | 126 | 403 | 403 | 100% |
-| shading cel |  | 383 | 367 | 104% |
-| effect2d edge |  | 339 | 311 | 109% |
-| effect2d blur | 47 | 118 | 104 | 113% |
-| desktop | 216 | 358 | 355 | 101% |
-| cube |  | 844 | 861 | 98% |
-| average of the 13 runs | | 534 | 538 | 99% |
-| vkmark's own score | 267 | 533 | 553 | 96% |
+**Faster than stock: edge, blur, cel. Equal (within 1%): desktop, phong, blinn-phong-inf, texture. Behind by 2-5%: gouraud, cube, vertex, clear,
+anisotropy=16.** One full run each of vkmark's default list (10 s per scene) with `tools/gpu/fpsreal.sh`, same console: ours with Mesa
+0039 and Linux 0112, stock is NextUI on the stock kernel and driver. vkmark's own score counts frames that stock hasn't drawn yet,
+see "Stock measured again". The scenes rotate, so only compare runs of the same length.
 
-**Faster than stock: edge, blur, cel, desktop. Equal: phong, texture. Behind: clear, anisotropy=16, vertex, cube, gouraud,
-blinn-phong-inf.** One full run each of vkmark's default list (10 s per scene, `vertex` twice) with `tools/gpu/fpsreal.sh`,
-same console: ours with Mesa 0029, Linux 0107 and a fan (60 -> 79 C), stock without a fan (64 -> 79 C, NextUI). vkmark's
-own score counts frames that stock hasn't drawn yet, see "Stock measured again". The scenes rotate, so only compare runs
-of the same length.
-Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 1-2% of the gain in
-light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
-rendering speed. The vkpass numbers are older (first build with F16 blending).
-
-Patches: `patches/mesa/0011` to `0041`, `patches/linux/0101` to `0112`.
+Patches: `patches/mesa/0011` to `0041`, `patches/linux/0101` to `0115`.
 
 ## Done
 
@@ -169,17 +164,17 @@ Patches: `patches/mesa/0011` to `0041`, `patches/linux/0101` to `0112`.
 vkmark has few draws per frame, so it never showed this. `tools/gpu/vkrec.c` measures the CPU time to record and submit
 1000 draws with one kind of state change each (one run, CPU fixed at 1.32 GHz, 56-70 C):
 
-| us of CPU per draw | before | now |
-|---|---|---|
-| draw only | 0.86 | 0.44 |
-| other vertex buffer | 1.96 | 1.08 |
-| push constants | 64.2 | 6.4 |
-| dynamic uniform offset | 62.6 | 5.4 |
-| other texture set | 62.6 | 5.4 |
-| other pipeline | 67.4 | 7.6 |
-| mix as in a game | 68.2 | 8.2 |
-| one render pass per draw | 175.6 | 20.7 |
-| ending and freeing 1000 draws of the mix | 29607 | 2574 |
+| us of CPU per draw | now |
+|---|---|
+| draw only | 0.44 |
+| other vertex buffer | 1.08 |
+| push constants | 6.4 |
+| dynamic uniform offset | 5.4 |
+| other texture set | 5.4 |
+| other pipeline | 7.6 |
+| mix as in a game | 8.2 |
+| one render pass per draw | 20.7 |
+| ending and freeing 1000 draws of the mix | 2574 |
 
 - **Spill memory** (0033): each upload of descriptors or push constants allocated spill memory for all instances of the GPU,
   16 KiB, also for shaders that don't spill. Every 8 draws that was a new buffer from the kernel. Now only if the shader spills.

@@ -1,0 +1,31 @@
+From 20b08ff1b8733ecc58ea02f81978fc79be055694 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 19:50:23 +0000
+Subject: [PATCH 115/115] Input: trimui-smartpro-pad - Ignore the jitter of
+ untouched sticks
+
+The right stick reported about five changes a second without being touched.
+Each woke up the menu, which then never stopped drawing.
+
+Assisted-by: Claude Opus 5.6
+---
+ drivers/input/joystick/trimui-smartpro-pad.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/input/joystick/trimui-smartpro-pad.c b/drivers/input/joystick/trimui-smartpro-pad.c
+index ca8683860..2c24337c7 100644
+--- a/drivers/input/joystick/trimui-smartpro-pad.c
++++ b/drivers/input/joystick/trimui-smartpro-pad.c
+@@ -52,7 +52,8 @@
+ #define TSP_PAD_ADC_SPAN_HIGH	750
+ 
+ #define TSP_PAD_AXIS_MAX	32767
+-#define TSP_PAD_AXIS_FUZZ	128
++/* The untouched sticks jitter by up to about 150: that kept menus awake. */
++#define TSP_PAD_AXIS_FUZZ	512
+ #define TSP_PAD_AXIS_FLAT	4096
+ 
+ /* Made-up input IDs ("TU", "SP", v1.0): the MCUs have no USB IDs. */
+-- 
+2.53.0
+

@@ -16,7 +16,7 @@ Not submitted upstream yet.
 |---|---|
 | Boot | ✅ Mainline U-Boot + TF-A, blob-free boot chain, DRAM at the stock timings |
 | Display | ✅ MIPI DSI panel (ER68576, detected by its panel ID; other IDs get the OTM1289A init), backlight, console rotated to landscape |
-| GPU | ✅ PowerVR GE8300 at 702 MHz: Vulkan (Mesa, patched), OpenGL 3.2 / OpenGL ES 3.1 through Zink. 99% of the stock driver's really drawn frames in vkmark (score 533, stock 553, see docs/gpu-driver-progress.md); RetroArch (mgba, gambatte, fceumm) at full rate under the cage compositor in Vulkan and OpenGL mode. PPSSPP's Qt frontend doesn't start (it requires desktop OpenGL 4.6) |
+| GPU | ✅ PowerVR GE8300 at 702 MHz: Vulkan (Mesa, patched), OpenGL 3.2 / OpenGL ES 3.1 through Zink. 99% of the stock driver's really drawn frames in vkmark, faster in some scenes (docs/gpu-driver-progress.md); RetroArch (mgba, gambatte, fceumm) at full rate under the cage compositor in Vulkan and OpenGL mode. PPSSPP's Qt frontend doesn't start (it requires desktop OpenGL 4.6) |
 | Video decoding | ✅ H.264 and H.265 (bit-exact, up to 4K), MPEG-2; behind the IOMMU, zero-copy to the display |
 | Input | ✅ Buttons and both sticks (two UART microcontrollers) as one gamepad, power and volume keys, slider switch |
 | Wi-Fi | ✅ XR829, 2.4 GHz, HT40 + short GI: ~35-39 Mbit/s receive, ~30-32 Mbit/s send (iperf3, 40 MHz AP); stable MAC address. Station, access point (hotspot, `rootfs/root/ap-up.sh`) and station + AP at the same time. WPA2 recommended: WPA3 (SAE) works but is slow (management frame protection in the firmware), see docs/wifi-throughput.md |

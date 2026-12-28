@@ -1,63 +1,20 @@
 # Why the GPU was slower than on stock (2026-11-08)
 
 Status: four driver-side causes found and fixed in Mesa, `patches/mesa/0008-pvr-pco-Fix-fragment-throughput-HSR-null-descriptors-CWE.patch`.
-Stock baseline measured on 2026-12-28, see "Comparison with the stock driver".
+**Current numbers against stock are in [`gpu-driver-progress.md`](gpu-driver-progress.md).** This file explains the first causes and holds
+more of stock's numbers.
 
-## Results (old driver -> 0008)
+## Stock's numbers (2026-12-28)
 
-| Workload | old | 0008 |
-|---|---|---|
-| vkmark 2025.01 headless 1280x720, score | 207 | 267 |
-| vkmark `desktop` scene | 81 fps | 216 fps |
-| vkmark `texture` scene | 239 fps | 373 fps |
-| RetroArch mGBA under rotated cage, Vulkan video driver | 29 fps | 58.5 fps |
-| same, glcore (OpenGL via Zink) | 29 fps | 56.5 fps |
-| cage composite, GPU time per frame (idle client) | 18.7 ms | 7.3 ms |
-| cage fragment shaders, instruction groups | 62 / 83 | 28 / 19 |
-| full-screen 720x1280 pass: flat | 4.6 ms | 2.0 ms |
-| textured | 9.0 ms | 2.4 ms |
-| background + blended textured | 14.6 ms | 6.0 ms |
-| 8 overlapping opaque flat draws | 31.1 ms | 2.3 ms |
-
-The panel refreshes at 59.4 Hz, so RetroArch under cage is now at (Vulkan) or near (glcore) full rate.
-The RetroArch numbers are from `ra_fps.sh` (whole session incl. warm-up). A 3 s GPU trace in steady state
-shows 175 frames per 178 vblanks.
-
-Correctness: `vktest` and `vkmulti` identical ("all frames correct"); RetroArch screenshots (grim) in
-Vulkan and glcore mode show the correct picture; no GPU faults in dmesg; vkmark ran clean.
-Not done: CTS, other apps (PPSSPP, moonlight, vkcube visual), a real null-descriptor test.
-
-## Comparison with the stock driver (2026-12-28)
-
-Later the same day the open driver got faster (Mesa patch 0011, kernel patch 0101): vkmark 469, desktop
-347 fps, texture 551 fps. See `gpu-driver-progress.md` for the current numbers. The comparison below is from
-before that.
-
-Stock firmware (kernel 4.9.191, vendor DDK 1.19@6345021, Vulkan 1.3.225, GPU at 702 MHz) on another
-TrimUI Smart Pro, with the NextUI menu open. The "old" and "0008" columns are the 2026-11-08 numbers
-from above, so they come from a different unit; 0009 and 0010 are not in them.
-
-| Workload | old | 0008 | stock | stock vs 0008 |
-|---|---|---|---|---|
-| vkmark 2025.01 headless 1280x720, score | 207 | 267 | 554 | 2.1x |
-| vkmark `desktop` | 81 fps | 216 fps | 376 fps | 1.7x |
-| vkmark `texture` | 239 fps | 373 fps | 640 fps | 1.7x |
-| 720x1280 pass: flat | 4.6 ms | 2.0 ms | 1.6 ms | 1.2x |
-| textured | 9.0 ms | 2.4 ms | 2.5 ms | same |
-| background + blended textured | 14.6 ms | 6.0 ms | 2.6 ms | 2.3x |
-| 8 overlapping opaque flat draws | 31.1 ms | 2.3 ms | 1.9 ms | 1.2x |
+Stock firmware (kernel 4.9.191, vendor DDK 1.19@6345021, Vulkan 1.3.225, GPU at 702 MHz), NextUI menu open.
 
 Other stock vkmark scenes (fps): vertex 663, texture anisotropy=16 633, shading gouraud 523,
 blinn-phong 518, phong 422, cel 386, effect2d edge 329, blur 121, cube 874, clear 1066.
-Before 0008 the open driver had vertex 262, cube 357, clear 609, blur 37.
 
 Other stock passes (ms, 720x1280): clear only 1.5, 2 / 4 flat draws 1.6 / 1.7, blended textured
 without background 2.5, rotated sampling 2.3, linear vs optimal source or target within 0.2.
 
-- Plain texturing is on par. The remaining per-pixel gap is **blending over a background** (2.3x).
-- `clear` and `vertex` do little fragment work and are far apart as well (old driver), so part of the
-  vkmark gap is probably per-frame or per-job overhead. To be checked.
-- CPU clock doesn't explain it: with the CPU at 1416 MHz (below mainline's 1464 MHz) stock still got
+- Stock with the CPU at 1416 MHz:
   desktop 402, texture 634, cube 903, clear 1068 fps.
 - Spread: vkpass medians of 3 rounds within 0.1 ms. vkmark is a single full run; the short runs at
   1416 MHz differ from it by up to 7 %, blur by 22 % (148 fps).

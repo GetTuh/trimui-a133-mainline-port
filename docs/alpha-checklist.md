@@ -23,9 +23,10 @@ else goes to **Known issues** in the release notes. Started 2026-12-28.
 - [ ] Battery level is right, and turns off safely when empty
 - [ ] Battery life measured by playing from full to empty once: menu, light game, heavy game
 - [ ] Battery savings, the easy ones (measured with `os/vab.sh`, see below):
-  - [ ] The menu stops drawing when nothing moves: by far the biggest one
+  - [x] The menu stops drawing when nothing moves: by far the biggest one. Done on the console with ES's power saver mode "instant" and Linux
+    0115 (stick jitter). [ ] Make "instant" the default in the image, and check that clock, battery level and videos still update
   - [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames
-  - [ ] Fewer I2C transfers per CPU clock change (register cache for the voltage regulator, patch written, not tested)
+  - [x] Fewer I2C transfers per CPU clock change (Linux 0114, register cache for the voltage regulator): 33 -> 4.5 interrupts
   - [ ] Backlight: a lower default
 - [ ] Heat: an hour of a heavy game without a crash
 
@@ -45,11 +46,18 @@ else goes to **Known issues** in the release notes. Started 2026-12-28.
 - [ ] Version number in the menu and in the file name
 
 ## Good to have (not blocking)
-- Kernel, each one kept only if it measures better: thin LTO, `-mcpu=cortex-a53`, multi-generational LRU, zram as swap (1 GB of memory, there is
-  none now), unneeded tracing off, CPU idle states. BORE: its patch is reported not to build on 7.3 yet
+- Kernel, each one kept only if it measures better: `-mcpu=cortex-a53`, multi-generational LRU, zram as swap (1 GB of memory, there is
+  none now), unneeded tracing off, CPU idle states. Thin LTO: tried, no clear gain, see below. BORE: its patch is reported not to build
+  on 7.3 yet
 - GPU clock and voltage scaling (fixed at 702 MHz)
 - PPSSPP shown directly; "show FPS" for PPSSPP
 - RGB lights, Bluetooth in the menu, evmapy hotkeys
+
+- **Pocket Native** (https://github.com/whovian64/pocket-native, asked for by the user): 3DS games recompiled to native ARM64 instead of
+  emulated. Its README lists the TrimUI Smart Pro as played by testers, on TrimUI's own firmware, "OpenGL ES only, and some games may crash". Aim for its **Vulkan** renderer
+  on our driver (our OpenGL is Zink on top of Vulkan, so that saves a layer); OpenGL ES is the fallback. To do: start it from Ports, buttons,
+  sound, screen rotation, then compare both renderers in one game. It needs the user's own game dumps. MIT, its multiplayer code GPL 3.0 or
+  later, its logos aren't free to use
 
 ## Later
 - Video encoding, upstream submission
@@ -66,3 +74,31 @@ voltage instead, which drops with the load (four busy cores: -48 mV). Higher is 
 | CPU limited to 1.2 GHz | +3.5 mV |
 
 The rounds differ by up to 6 mV within one state, so the last two are only a rough hint.
+
+## Gains so far
+
+Idle menu, about 10 s, same kernel version (2026-12-28):
+
+| | before | now |
+|---|---|---|
+| GPU jobs | 339 | 0 |
+| I2C interrupts | 69573 | 11324 |
+| battery voltage gained by stopping the menu's process | +19 mV | +0.4 mV |
+
+So an idle menu now costs next to nothing beyond the screen and the rest of the system. "Before" for the first two rows already has the
+"instant" mode. The voltage was measured in turns (3 and 4 rounds), on the LTO kernel for "now". Battery life in hours isn't measured yet.
+
+### Thin LTO kernel: no clear gain, not used
+
+LTO is about the whole kernel, not about one program. Compared: GCC as before, and clang 19 with thin LTO, `-mcpu=cortex-a53`,
+multi-generational LRU and function tracing off, all at once. Same patches in both, CPU at 1608 MHz (`os/kbench.sh`, 5 rounds on one core, median):
+
+| | GCC | clang, LTO | |
+|---|---|---|---|
+| pipe between two processes | 9.20 us | 8.06 us | 12% faster |
+| system call | 0.306 us | 0.334 us | 9% slower |
+| fork | 18.5 ms | 18.5 ms | same |
+| `perf bench sched messaging`, half length | 2.88 s | 2.88 s | same |
+| "Sparta", first fight, one run each | 42.4 fps | 43.2 fps | within what runs may differ |
+
+Starts, Wi-Fi and the menu work with it. Since several things changed at once, tracing off and the LRU are still worth a test with GCC.

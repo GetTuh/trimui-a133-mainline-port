@@ -11,7 +11,7 @@ on the way, and how it was verified. Patch numbers refer to `patches/linux/` (ke
 | GPU | PowerVR GE8300 (BVNC 22.102.54.38) on the mainline `powervr` driver, at 696 MHz |
 | Vulkan | Mesa's PowerVR driver with 5 patches; Vulkan 1.2 as reported by `vulkaninfo` |
 | OpenGL | OpenGL 3.2 core/compat and OpenGL ES 3.1 through Zink (Alpine's Mesa 26.2) |
-| Benchmark | vkmark 2025.01, headless, 1280x720: score 265 (208 before patch 0008) |
+| Benchmark | against the stock driver: see [gpu-driver-progress.md](gpu-driver-progress.md) |
 | Video decode | Cedrus: H.264 and H.265 bit-exact to FFmpeg's software decoders, MPEG-2 within IDCT rounding |
 | 4K | 3840x2160 H.264 decodes bit-exact, 26-33 fps depending on the scene; IOMMU, no large CMA needed |
 
@@ -72,11 +72,11 @@ marked exactly ceil(w/32) x ceil(h/32) headers valid, independent of every other
 
 `0005` in numbers, as share of one CPU core at 60 fps:
 
-| | Before | After |
-|---|---|---|
-| `weston-simple-egl` on Zink | 71 % | 22 % |
-| cage (Zink) compositing vkcube | 42 % | 14 % |
-| vkcube on `VK_KHR_display` | 22 % | 12 % |
+| | |
+|---|---|
+| `weston-simple-egl` on Zink | 22 % |
+| cage (Zink) compositing vkcube | 14 % |
+| vkcube on `VK_KHR_display` | 12 % |
 
 `patches/mesa/build_mesa.sh` cross-builds the driver for Alpine (musl) aarch64 in an
 `alpine:edge` container: a native stage builds Mesa's shader build tools with LLVM, a cross
