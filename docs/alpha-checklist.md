@@ -14,10 +14,10 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - [ ] Rebuilt with the current Mesa (0041), Linux and sway fixes
 - [ ] Our own Buildroot image starts on the console, next to Knulli's ready-made system (`/mnt/os/boot/a133.part` is there, never started)
-- [ ] Clean shutdown and restart from the menu, without file system errors
-- [ ] The internal storage is never written; taking the card out starts stock again
+- [ ] Clean shutdown and restart from the menu, without file system errors (restart: works and is clean on Knulli's system since `os/tsp-stop.sh`)
+- [ ] The internal storage is never written (0 sectors after each restart checked so far, on Knulli's system)
 
-**Done when:** it starts, shuts down and restarts 5 times in a row, and stock still starts without the card.
+**Done when:** it starts, shuts down and restarts 5 times in a row.
 
 ## M2: Anyone can flash it
 
@@ -91,6 +91,10 @@ The biggest and riskiest item, so it gets its own milestone.
 
 - To check: do the menu's clock, battery level and video previews still update in the power saver mode "enhanced"?
 - The menu shows an aeroplane although Wi-Fi is on (guess: it asks connman, which we don't use)
+
+## Dismissed
+
+- Test that stock still starts without the card (2026-12-28, the user: not needed)
 
 ## Parking lot
 
