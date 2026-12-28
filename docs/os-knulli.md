@@ -70,10 +70,11 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
   Screenshots don't show this problem: they are taken before the display controller. Check `dmesg | grep "panel ID"`.
   Still possible after a reset by the watchdog.
 - [ ] **Sleep:** 2026-12-28, power pressed, pressed again: screen black, backlight on (kernel with 0111, panel fine before).
-  2026-12-28: 5 of 5 light sleeps (6 s, woken by the RTC): kernel, menu, sound server and Wi-Fi come back. The panel ID read failed after each
-  of them, but that also happens on starts with a good picture, so it says nothing about the screen: somebody has to look. Idea: the panel
-  is only put to sleep and gets no reset after waking (a second reset without a power cycle leaves the ER68576 dark, and the board can't
-  switch its rails).
+  2026-12-29, black screen after waking: found and fixed (0117). It wasn't the sleep: every second time the screen was switched on failed,
+  after plain blanking too (24 of 24 alternated). The user confirmed three times that "panel ID read failed" after waking means a black
+  screen and an answer means a picture, so this can be tested without anybody looking. Resetting the panel when it doesn't answer (even
+  6 times) and switching the D-PHY off completely didn't help. Holding it in reset while it is off, instead of sending display off and
+  sleep in, does: 12 of 12 (6 sleeps, 6 blankings). Still to do: somebody looks at the screen after a sleep with this kernel.
   Sleep is only s2idle so far. For later: real suspend to RAM, and cut the panel's power while asleep so that it starts clean.
 - Buttons in RetroArch (Knulli's defaults): Menu + B menu, Menu + Start quit, Menu + Y save, Menu + X load. Presses written to the
   gamepad's event device can't test combinations: the driver keeps reporting the real state and releases them.

@@ -1,0 +1,98 @@
+From daac77602eda703d6388e4db266d909ccd3a81f7 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 23:11:18 +0000
+Subject: [PATCH] drm/panel: otm1289a: Hold the panel in reset while it is off
+
+Every second time the screen was switched on, after blanking as well as
+after system suspend, the ER68576 didn't answer DCS reads (-EIO) and stayed
+black with the backlight on. Resetting it at that point doesn't help, not even
+several times. Not sending display off and sleep in but holding it in reset
+from disable to prepare does: it then answers every time.
+
+Assisted-by: Claude Opus 5.6
+---
+ .../gpu/drm/panel/panel-orisetech-otm1289a.c  | 46 +++++++++----------
+ 1 file changed, 22 insertions(+), 24 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c b/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c
+index 519694193..45f8b302c 100644
+--- a/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c
++++ b/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c
+@@ -305,30 +305,34 @@ static int otm1289a_init_sequence_send(struct otm1289a *ctx)
+ 	return 0;
+ }
+ 
++/*
++ * Hold the panel in reset while it is off. After display off and sleep in
++ * the ER68576 doesn't answer at the next prepare and stays dark, even when it
++ * is reset then; the board cannot switch its rails off.
++ */
+ static int otm1289a_disable(struct drm_panel *panel)
+ {
+ 	struct otm1289a *ctx = panel_to_otm1289a(panel);
+-	struct mipi_dsi_device *dsi = to_mipi_dsi_device(ctx->dev);
+-	int ret;
+ 
+-	ret = mipi_dsi_dcs_set_display_off(dsi);
+-	if (ret < 0)
+-		return ret;
+-	msleep(40);
+-
+-	ret = mipi_dsi_dcs_enter_sleep_mode(dsi);
+-	if (ret < 0)
+-		return ret;
+-	msleep(150);
++	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++	msleep(20);
+ 
+ 	return 0;
+ }
+ 
+-/*
+- * Power up and reset the panel only on the first prepare; later prepares
+- * just take it out of sleep mode. The ER68576 stays dark after a second
+- * reset without a power cycle, and the board cannot switch the rails off.
+- */
++static void otm1289a_reset(struct otm1289a *ctx)
++{
++	if (!ctx->reset_gpio)
++		return;
++
++	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
++	gpiod_set_value_cansleep(ctx->reset_gpio, 1);
++	msleep(20);
++	gpiod_set_value_cansleep(ctx->reset_gpio, 0);
++	msleep(100);
++}
++
++/* The supply stays on after the first prepare. */
+ static int otm1289a_power_up(struct otm1289a *ctx)
+ {
+ 	int ret;
+@@ -339,14 +343,6 @@ static int otm1289a_power_up(struct otm1289a *ctx)
+ 		return ret;
+ 	}
+ 
+-	if (ctx->reset_gpio) {
+-		gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+-		gpiod_set_value_cansleep(ctx->reset_gpio, 1);
+-		msleep(20);
+-		gpiod_set_value_cansleep(ctx->reset_gpio, 0);
+-		msleep(100);
+-	}
+-
+ 	ctx->powered_up = true;
+ 	return 0;
+ }
+@@ -362,6 +358,8 @@ static int otm1289a_prepare(struct drm_panel *panel)
+ 			return ret;
+ 	}
+ 
++	otm1289a_reset(ctx);
++
+ 	ret = otm1289a_init_sequence_send(ctx);
+ 	if (ret)
+ 		dev_err(ctx->dev, "init sequence failed: %d\n", ret);
+-- 
+2.53.0
+

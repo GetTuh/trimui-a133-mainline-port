@@ -12,7 +12,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 ## Waiting for the user
 
-- M4: after the 5 test sleeps on 2026-12-28 (woken by the clock): does the screen show the menu, or is it black?
+- M4: press the power button, wait a few seconds, press it again: is the picture back? (kernel with 0117; a few times)
 - M3: headphones: does the sound switch over, is it loud enough, any noise?
 - M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
 - M3: a Dreamcast game (and its BIOS), an N64 and a PS1 game, played for a few minutes
