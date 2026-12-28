@@ -80,7 +80,7 @@ The biggest and riskiest item, so it gets its own milestone.
 
 - [ ] CPU power-down in TF-A (first stage written and built 2026-12-29, not tested)
 - [ ] Suspend to RAM instead of s2idle: the power button sleeps and wakes (the user wants it in the alpha, 2026-12-28)
-- [ ] The screen always comes back
+- [ ] The screen always comes back (light sleep: 50 of 50 on 2026-12-29 by the panel's answer, the user still has to look; repeat with suspend to RAM)
 - [ ] Wi-Fi and sound come back too
 - [ ] It lasts for days
 

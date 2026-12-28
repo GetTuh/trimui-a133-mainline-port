@@ -74,7 +74,8 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
   after plain blanking too (24 of 24 alternated). The user confirmed three times that "panel ID read failed" after waking means a black
   screen and an answer means a picture, so this can be tested without anybody looking. Resetting the panel when it doesn't answer (even
   6 times) and switching the D-PHY off completely didn't help. Holding it in reset while it is off, instead of sending display off and
-  sleep in, does: 12 of 12 (6 sleeps, 6 blankings). Still to do: somebody looks at the screen after a sleep with this kernel.
+  sleep in, does: 12 of 12 (6 sleeps, 6 blankings). Then 50 of 50 light sleeps in a row (5 s each,
+  woken by the RTC): the panel answered, Wi-Fi, menu and sound server were back each time. Still to do: somebody looks at the screen after a sleep with this kernel.
   Suspend to RAM, stage 1 (2026-12-29, built, not tested on the console yet; not in patches/ until it is): SYSTEM_SUSPEND in TF-A. Linux
   switches off the other three cores, the last one waits in EL3 for an interrupt and goes on at the warm boot entry point (returning from
   the power down hook panics on a Cortex-A53). DRAM, PLLs and rails stay on. Next stages: DRAM self-refresh, which has to run from SRAM
