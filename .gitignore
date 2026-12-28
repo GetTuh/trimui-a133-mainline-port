@@ -67,6 +67,7 @@
 !os/emutest.sh
 !os/tsp-autostart.sh
 !os/sparta-run.sh
+!os/sparta-port.sh
 !os/build-sdl2.sh
 !os/es_input_entry.xml
 !os/knulli/
