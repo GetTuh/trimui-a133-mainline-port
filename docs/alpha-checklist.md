@@ -12,6 +12,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 ## Waiting for the user
 
+- M4: be there when the new boot firmware (sleep stage 1) is tried for the first time: if it doesn't start, the card has to go into a PC
 - M4: press the power button, wait a few seconds, press it again: is the picture back? (kernel with 0117; a few times)
 - M3: headphones: does the sound switch over, is it loud enough, any noise?
 - M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
@@ -77,7 +78,7 @@ for this chip, so that has to be written.
 
 The biggest and riskiest item, so it gets its own milestone.
 
-- [ ] CPU power-down in TF-A
+- [ ] CPU power-down in TF-A (first stage written and built 2026-12-29, not tested)
 - [ ] Suspend to RAM instead of s2idle: the power button sleeps and wakes (the user wants it in the alpha, 2026-12-28)
 - [ ] The screen always comes back
 - [ ] Wi-Fi and sound come back too

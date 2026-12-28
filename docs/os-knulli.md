@@ -75,6 +75,10 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
   screen and an answer means a picture, so this can be tested without anybody looking. Resetting the panel when it doesn't answer (even
   6 times) and switching the D-PHY off completely didn't help. Holding it in reset while it is off, instead of sending display off and
   sleep in, does: 12 of 12 (6 sleeps, 6 blankings). Still to do: somebody looks at the screen after a sleep with this kernel.
+  Suspend to RAM, stage 1 (2026-12-29, built, not tested on the console yet; not in patches/ until it is): SYSTEM_SUSPEND in TF-A. Linux
+  switches off the other three cores, the last one waits in EL3 for an interrupt and goes on at the warm boot entry point (returning from
+  the power down hook panics on a Cortex-A53). DRAM, PLLs and rails stay on. Next stages: DRAM self-refresh, which has to run from SRAM
+  because BL31 itself is in DRAM here, then PLLs and rails. A bad BL31 can keep the console from starting: only try it with somebody there.
   Sleep is only s2idle so far. For later: real suspend to RAM, and cut the panel's power while asleep so that it starts clean.
 - Buttons in RetroArch (Knulli's defaults): Menu + B menu, Menu + Start quit, Menu + Y save, Menu + X load. Presses written to the
   gamepad's event device can't test combinations: the driver keeps reporting the real state and releases them.
