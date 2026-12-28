@@ -64,7 +64,7 @@ static VkImage mkimage(uint32_t W, uint32_t H, VkFormat f, VkImageTiling t, VkIm
 	VkMemoryRequirements mr;
 	vkGetImageMemoryRequirements(dev, img, &mr);
 	VkMemoryAllocateInfo mai = { .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-		.allocationSize = mr.size, .memoryTypeIndex = mem_type(mr.memoryTypeBits, 0) };
+		.allocationSize = mr.size, .memoryTypeIndex = mem_type(mr.memoryTypeBits, (t == VK_IMAGE_TILING_LINEAR && (u & VK_IMAGE_USAGE_SAMPLED_BIT)) ? VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT : 0) };
 	CHECK(vkAllocateMemory(dev, &mai, NULL, mem));
 	CHECK(vkBindImageMemory(dev, img, *mem, 0));
 	return img;
@@ -255,7 +255,7 @@ int main(int argc, char **argv)
 			VkMemoryRequirements mr;
 			vkGetBufferMemoryRequirements(dev, sbuf, &mr);
 			VkMemoryAllocateInfo mai = { .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-				.allocationSize = mr.size, .memoryTypeIndex = mem_type(mr.memoryTypeBits, 0) };
+				.allocationSize = mr.size, .memoryTypeIndex = mem_type(mr.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) };
 			CHECK(vkAllocateMemory(dev, &mai, NULL, &sbmem));
 			CHECK(vkBindBufferMemory(dev, sbuf, sbmem, 0));
 			void *p;

@@ -1,0 +1,15 @@
+diff --git a/src/ws/headless_native_system.cpp b/src/ws/headless_native_system.cpp
+index 7b9988b..cea68eb 100644
+--- a/src/ws/headless_native_system.cpp
++++ b/src/ws/headless_native_system.cpp
+@@ -65,3 +65,10 @@ ManagedResource<vk::SurfaceKHR> HeadlessNativeSystem::create_vk_surface(VulkanSt
+         vulkan.instance().createHeadlessSurfaceEXT(vk::HeadlessSurfaceCreateInfoEXT{}),
+         [vptr=&vulkan] (vk::SurfaceKHR& s) { vptr->instance().destroySurfaceKHR(s); }};
+ }
++
++extern "C" __attribute__((visibility("hidden"))) VkResult vkCreateHeadlessSurfaceEXT(
++    VkInstance i, const VkHeadlessSurfaceCreateInfoEXT* c, const VkAllocationCallbacks* a, VkSurfaceKHR* s)
++{
++    auto f = reinterpret_cast<PFN_vkCreateHeadlessSurfaceEXT>(vkGetInstanceProcAddr(i, "vkCreateHeadlessSurfaceEXT"));
++    return f ? f(i, c, a, s) : VK_ERROR_EXTENSION_NOT_PRESENT;
++}
