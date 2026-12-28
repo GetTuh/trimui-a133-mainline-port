@@ -14,7 +14,7 @@ cp /etc/apk/repositories $r/etc/apk/repositories
 apk add -q --root $r --arch aarch64 --keys-dir $r/etc/apk/keys --no-scripts --no-cache dropbear dropbear-scp openssh-sftp-server wpa_supplicant iw \
 	iproute2 alsa-utils dbus bluez hostapd dnsmasq e2fsprogs e2fsprogs-extra sfdisk partx tzdata util-linux-misc findutils
 cp -r /repo/rootfs/etc/. $r/etc/; cp -r /repo/rootfs/root/. $r/root/
-cp /repo/os/tsp-autostart.sh /repo/os/tsp-grow.sh $r/etc/; cp /repo/os/tsp-knulli.sh /repo/os/knulli-es.sh $r/root/
+cp /repo/os/tsp-autostart.sh /repo/os/tsp-grow.sh /repo/os/tsp-battery.sh $r/etc/; cp /repo/os/tsp-knulli.sh /repo/os/knulli-es.sh $r/root/
 mkdir -p $r/root/bt $r/root/.ssh $r/etc/wpa_supplicant $r/etc/dropbear $r/lib/firmware/xr829 $r/mnt/os $r/mnt/data $r/usr/share/licenses
 cp /in/xr829_bt_up $r/root/bt/; cp -r /repo/licenses $r/usr/share/licenses/tsp
 chmod +x $r/etc/*.sh $r/root/*.sh $r/root/bt/xr829_bt_up; chmod 700 $r/root $r/root/.ssh; echo trimui > $r/etc/hostname

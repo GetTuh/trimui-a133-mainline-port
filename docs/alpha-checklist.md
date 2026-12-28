@@ -8,11 +8,14 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 2. A new idea goes to **Parking lot**, not into the open milestone.
 3. A bug stops the open milestone only if it breaks its "Done when" line. Otherwise it goes to **Known issues**.
 
-**Open now: M2** (M1 done 2026-12-28)
+**Open now: M3** (M1 done 2026-12-28; M2 done except for a real blank card: the user has no spare one, so it stays open, 2026-12-28)
 
 ## Waiting for the user
 
-- M2: flash a spare card with the file and start it
+- M3: headphones: does the sound switch over, is it loud enough, any noise?
+- M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
+- M3: a Dreamcast game (and its BIOS), an N64 and a PS1 game, played for a few minutes
+- M2: a blank card flashed with the file (no spare card at the moment)
 
 ## M1: Our own image starts
 
@@ -48,24 +51,25 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - [x] Volume keys in every program, "Sparta" included (2026-12-28, confirmed by the user)
 - [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user)
 - [ ] Headphones: not tried yet
-- [ ] One game each starts, plays and quits with the buttons (started by script on our own image on 2026-12-28, full speed or close: NES, SNES,
-  Mega Drive, PSP, a port; GBA asks about a missing BIOS first):
-  - [ ] NES
-  - [ ] SNES
-  - [ ] Mega Drive
-  - [ ] GBA
-  - [ ] PS1
-  - [ ] N64
-  - [ ] PSP
-  - [ ] Dreamcast
-  - [ ] a port
-- [ ] RetroArch's menu (Menu + B) and quit (Menu + Start), confirmed with real presses
-- [x] The menu shows the battery level (reported by the user as missing; it didn't know the name `axp20x-battery`). [ ] It updates while running
-- [ ] Battery level is right, and turns off safely when empty
+- [ ] One game each starts, plays and quits with the buttons. "Scripted" below: started, right picture, sound output running, Menu + Start ends it
+  (2026-12-28, with a virtual gamepad that has the same name as the real one). Still to do for all: play for a while by hand
+  - [x] scripted: NES, SNES, Mega Drive, GBA, PSP, a port ("Sparta")
+  - [x] scripted: PS1 (free 240p Test Suite, without a BIOS)
+  - [x] scripted: N64 (two small free demos). Didn't start before: Knulli's default core isn't in our image. A game built with the new
+    libdragon toolkit stays black, because the emulator core doesn't know its boot code
+  - [ ] Dreamcast: the emulator starts now (same wrong default core before), but the free game needs a real BIOS. Needs a game from the user
+- [x] RetroArch's menu (Menu + B) and quit (Menu + Start), scripted. [ ] By hand
+- [x] The menu shows the battery level (reported by the user as missing; it didn't know the name `axp20x-battery`). [x] It updates while running (once a minute)
+- [x] Turns off safely when empty (`tsp-battery.sh`): message and vibration at 10% and 5%, at 2% or 3.3 V the game is ended and the console turned
+  off. Tested with a fake battery during a game
+- [ ] Battery level is right: needs one run from full to empty
 
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
 
 ## M4: Real sleep
+
+Testing doesn't need anybody at the console: its clock can wake it. Only hangs do. TF-A can switch off single cores here but has no suspend
+for this chip, so that has to be written.
 
 The biggest and riskiest item, so it gets its own milestone.
 
@@ -104,7 +108,7 @@ The biggest and riskiest item, so it gets its own milestone.
 ## Known issues
 
 - To check: do video previews play in the power saver mode "enhanced"?
-- GBA games ask about a missing BIOS first, although mGBA doesn't need one (M3)
+- Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
 
 ## Dismissed
 

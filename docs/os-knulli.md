@@ -128,6 +128,10 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
   because the menu counts every `usb0` address as "connected". In the power saver mode "enhanced" the clock, battery and network icons stood
   still until a button was pressed; now the menu draws one frame per minute (`tsp-power-saver-clock.patch`).
 
+- Scripted button tests: a virtual gamepad (python-evdev, uinput) with the real one's name takes its place while the driver is unbound. Writing to
+  the real event device doesn't work for held buttons, because the driver reports them released 20 ms later.
+- New games copied over the network need `/reloadgames` before `/launch` finds them.
+
 ## To check
 
 - [x] Restart. [ ] Turn off from the menu and with the power button. [ ] Suspend with the power button while a game runs.

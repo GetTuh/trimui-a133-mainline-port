@@ -1,0 +1,24 @@
+Remote commands (web API) and messages wake the menu out of the power saver at once
+
+--- a/es-core/src/Window.cpp
++++ b/es-core/src/Window.cpp
+@@ -310,6 +310,7 @@
+ 	msg.first = message;
+ 	msg.second = duration;
+ 	mNotificationMessages.push_back(msg);
++	PowerSaver::pushRefreshEvent();
+ }
+ 
+ 
+@@ -1244,8 +1245,10 @@
+ 	{
+ 		mSleeping = false;
+ 		mTimeSinceLastInput = 0;
+-		PowerSaver::pushRefreshEvent();
+ 	}
++
++	// The main loop may be waiting for a button press
++	PowerSaver::pushRefreshEvent();
+ }
+ 
+ void Window::processPostedFunctions()

@@ -25,6 +25,7 @@ network() {	# Wi-Fi as set in the menu, and name servers for the menu's system
 	sh /etc/tsp-wifi.sh boot; [ ! -s /etc/resolv.conf ] || cp /etc/resolv.conf $R/tmp/resolv.conf
 }
 network &
+sh /etc/tsp-battery.sh > /tmp/battery.log 2>&1 &
 while [ $quick -lt 3 ]; do
 	while [ -e /tmp/es-hold ]; do sleep 2; done	# for tests: another program has the screen
 	t0=$(cut -d. -f1 /proc/uptime)
