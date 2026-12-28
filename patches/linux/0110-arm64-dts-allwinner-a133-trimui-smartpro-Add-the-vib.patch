@@ -1,0 +1,32 @@
+From 1b70aba4137b2d2ab3fc61c72c094a7f8d05aafb Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 15:34:58 +0000
+Subject: [PATCH] arm64: dts: allwinner: a133-trimui-smartpro: Add the
+ vibration motor
+
+PH3 switches it. The vendor system uses it as GPIO 227.
+
+Assisted-by: Claude Opus 5.6
+---
+ .../arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+index fa2ba38e9..a66f94afe 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+@@ -141,6 +141,11 @@ rfkill-bt {
+ 	 * the GPU has no cooling device, but CPU and GPU share the die.
+ 	 * cpufreq cooling states: 0..6 = 1464/1320/1200/1080/816/600/408 MHz.
+ 	 */
++	vibrator {
++		compatible = "gpio-vibrator";
++		enable-gpios = <&pio 7 3 GPIO_ACTIVE_HIGH>; /* PH3 */
++	};
++
+ 	thermal-zones {
+ 		cpu-thermal {
+ 			trips {
+-- 
+2.53.0
+

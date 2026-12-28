@@ -37,7 +37,7 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 | `setalpha` (S13) | Not needed: a workaround for the stock display driver |
 | `insmod xradio_*_tsp.ko` (S03, pm/sleep.d) | Driver of the kernel, no unloading for suspend |
 | `brightness` (closed tool) | `/sys/class/backlight` |
-| `knulli-rumble`: `/sys/class/gpio/gpio227` | GPIO numbers differ, to be checked |
+| `knulli-rumble`: `/sys/class/gpio/gpio227` | Kernel patch 0110: `gpio-vibrator` on PH3; own `knulli-rumble` in the layer. The command runs, not yet confirmed by feel |
 | `cputemp`, `gputemp`: thermal zones 0 and 1 | Check the order of the zones |
 | `knulli-resolution`: `fbset` | Ask the compositor or DRM |
 | `rtk_hciattach` for Bluetooth | The uploader of this repository |
