@@ -37,7 +37,7 @@ blinn-phong-inf.** One full run each of vkmark's default list (10 s per scene, `
 same console: ours with Mesa 0029, Linux 0107 and a fan (60 -> 79 C), stock without a fan (64 -> 79 C, NextUI). vkmark's
 own score counts frames that stock hasn't drawn yet, see "Stock measured again". The scenes rotate, so only compare runs
 of the same length.
-Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. Stock is one full run on another unit. About 1-2% of the gain in
+Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 1-2% of the gain in
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
@@ -292,8 +292,9 @@ Patches: `patches/mesa/0011` to `0029`, `patches/linux/0101` to `0107`.
 - [ ] Compare and select in one group (cel uses two in several places).
 - [ ] Per-frame overhead: empty pass 0.52 ms vs about 0 on stock.
 
-- [ ] Per frame still missing to match stock: phong 0.12 ms, blinn-phong-inf 0.09, gouraud 0.11, cel 0.02, blur 0.2, aniso16 0.12,
-      desktop 0.13, vertex 0.06, texture 0.05, cube and clear 0.04.
+- [ ] Per frame still missing to match stock, in really drawn frames: anisotropy=16 0.07 ms, clear and vertex 0.03, gouraud 0.02,
+      cube 0.02, blinn-phong-inf 0.01. clear, vertex and cube: the GPU is idle between jobs (firmware).
+- [ ] Anisotropic filtering: find out why turning it on costs 5% (stock 1%) in vkmark's texture scene, even at 2x.
 
 - [ ] `pvr_power_get returned error -22, attempting recovery` appeared twice in the kernel log on 2026-12-28 while three
       test programs ran at once (GPU at 702 MHz, about the time a test build of the compiler was aborting in a loop). The
