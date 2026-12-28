@@ -55,6 +55,9 @@ BR2_PACKAGE_GPTFDISK_SGDISK=y
 BR2_PACKAGE_PYTHON3_XZ=y
 
 
+# sway opens the screen itself (LIBSEAT_BACKEND=builtin in tsp-session), without a daemon
+BR2_PACKAGE_SEATD_BUILTIN=y
+
 # Build packages in parallel
 BR2_PER_PACKAGE_DIRECTORIES=y
 

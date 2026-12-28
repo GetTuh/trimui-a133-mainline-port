@@ -12,8 +12,9 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 ## M1: Our own image starts
 
-- [ ] Rebuilt with the current Mesa (0041), Linux and sway fixes
-- [ ] Our own Buildroot image starts on the console, next to Knulli's ready-made system (`/mnt/os/boot/a133.part` is there, never started)
+- [x] Rebuilt with the current Mesa (0041), Linux (0115) and sway (1.10, doesn't need our fix)
+- [x] Our own Buildroot image starts on the console, next to Knulli's ready-made system (2026-12-28: menu 13 s after the kernel starts, picture
+  and sound server fine)
 - [ ] Clean shutdown and restart from the menu, without file system errors (restart: works and is clean on Knulli's system since `os/tsp-stop.sh`)
 - [ ] The internal storage is never written (0 sectors after each restart checked so far, on Knulli's system)
 
@@ -45,8 +46,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   - [ ] Dreamcast
   - [ ] a port
 - [ ] RetroArch's menu (Menu + B) and quit (Menu + Start), confirmed with real presses
-- [ ] The menu shows the battery level, and it updates (reported by the user, 2026-12-28: not shown. It didn't know the name
-  `axp20x-battery`; patch written, not tested)
+- [x] The menu shows the battery level (reported by the user as missing; it didn't know the name `axp20x-battery`). [ ] It updates while running
 - [ ] Battery level is right, and turns off safely when empty
 
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.

@@ -27,8 +27,7 @@ elif [ "${1:-}" = rebuild ]; then
 	done
 	run nice -n 15 make O=/out BR2_EXTERNAL=/build -C /build/buildroot all
 else
-	# Without a target Buildroot stops at a dependency check that Knulli's packages fail (sway doesn't select wlroots): "all" skips it
-	[ $# -gt 0 ] || set -- all
+	# "sway ... wlroots ... without selecting it" at the start means that out/.config is outdated: run defconfig again
 	# P packages at a time (BR2_PER_PACKAGE_DIRECTORIES), J jobs each
 	run nice -n 15 make -j"${P:-4}" O=/out BR2_EXTERNAL=/build BR2_JLEVEL="${J:-6}" -C /build/buildroot "$@"
 fi
