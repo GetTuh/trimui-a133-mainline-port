@@ -111,6 +111,9 @@ Not before the alpha is out.
   - BORE: its patch is reported not to build on 7.3, so try it with the upgrade to 7.4
 - [x] zram as swap, 512 MB, lz4 (was already done when this list was made)
 - GPU clock and voltage scaling (fixed at 702 MHz)
+- **Our own quick menu in games** (asked for by the user, 2026-12-28): a single press of Menu opens it over the game, with save and load state,
+  options, cheats, and "Advanced", which opens RetroArch's own menu. Menu + another button must keep working (volume, brightness, quit).
+  To find out: programs that aren't RetroArch (PPSSPP, ports) need their own way to save, load and pause
 - PPSSPP shown directly; "show FPS" for PPSSPP
 - RGB lights, Bluetooth in the menu, evmapy hotkeys
 - **Pocket Native** (https://github.com/whovian64/pocket-native, asked for by the user): 3DS games recompiled to native ARM64 instead of
