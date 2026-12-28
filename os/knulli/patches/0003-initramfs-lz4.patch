@@ -1,0 +1,13 @@
+diff --git a/package/boot/knulli-initramfs/knulli-initramfs.mk b/package/boot/knulli-initramfs/knulli-initramfs.mk
+--- a/package/boot/knulli-initramfs/knulli-initramfs.mk
++++ b/package/boot/knulli-initramfs/knulli-initramfs.mk
+@@ -10,7 +10,8 @@
+ KNULLI_INITRAMFS_LICENSE = GPLv2
+ KNULLI_INITRAMFS_LICENSE_FILES = LICENSE
+ 
+-KNULLI_INITRAMFS_DEPENDENCIES += host-uboot-tools libxcrypt
++# host-lz4 compresses it, it can be missing in parallel builds otherwise
++KNULLI_INITRAMFS_DEPENDENCIES += host-uboot-tools host-lz4 libxcrypt
+ KNULLI_INITRAMFS_CFLAGS = $(TARGET_CFLAGS)
+ KNULLI_INITRAMFS_LDFLAGS = $(TARGET_LDFLAGS)
+ 

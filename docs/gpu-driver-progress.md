@@ -41,7 +41,7 @@ Earlier full runs: 469, 499 with Mesa 0016, 513 with 0019, 523 with 0024. About 
 light scenes comes from the headless swapchain fix (22) and 2-3% from the CPU clock setting (23), which are not
 rendering speed. The vkpass numbers are older (first build with F16 blending).
 
-Patches: `patches/mesa/0011` to `0035`, `patches/linux/0101` to `0107`.
+Patches: `patches/mesa/0011` to `0036`, `patches/linux/0101` to `0107`.
 
 ## Done
 
@@ -188,8 +188,8 @@ vkmark has few draws per frame, so it never showed this. `tools/gpu/vkrec.c` mea
 - In a real game ("Sparta", first fight, about 790 draws and 15 passes a frame): **21.9 -> 28.8 fps**, its render thread
   63 -> 27 ms a frame, the GPU 66 -> 91% busy. Its log on stock says 28 to 31. One run each; the old driver's run was also
   hotter (79-82 C, CPU at 1.6 to 1.8 GHz) than the new one's (74 C, 1.8 GHz).
-- Checked (`tools/gpu/verify.sh`): check.sh passes, 156/156 shader images, 60/60 blends and all mesh images identical, and four
-  shaders that really spill (`spill.frag` with 56 to 64 values) give the same images.
+- Checked (`tools/gpu/verify.sh`): check.sh passes, 156/156 shader images, 60/60 blends and all mesh images identical. Shaders
+  that spill: see the next section.
 
 ### Drawing to an image while reading it (Mesa 0035, 2026-12-28)
 
@@ -197,6 +197,18 @@ vkmark has few draws per frame, so it never showed this. `tools/gpu/vkrec.c` mea
 need to copy the image first. In "Sparta": 13 -> 5 copies a frame, 28.8 -> 30.2 fps (one run each, CPU at 1.80 and 1.88 GHz, so
 the gain in fps is likely but not certain), GPU 91 -> 88% busy. `vkfbloop` passes in 4 of 4 cases, check.sh passes, 156/156 shader,
 60/60 blend and 16/16 mesh images identical.
+
+### Shaders that need more registers than there are (Mesa 0036, 2026-12-28)
+
+- **Wrong results, a bug in upstream's compiler:** all values spilled to memory were loaded to the same register, so an
+  instruction that reads two of them got one of them twice. Every pixel was wrong. Now each has its own register.
+- Compiling was slow: the registers were allocated again after each spilled value. Now several are spilled at once,
+  11 -> 3 s with 43 values and 21 -> 4 s with 83. Drawing takes 10-15% longer with about 50 values, but 50 -> 79 ms in a
+  shader with only 13, as 5 more registers are reserved.
+- `tools/gpu/spillint.py` writes such shaders and knows the exact result. 6 that spill 50 to 90 values: 3 wrong before, 0 now.
+  The old test images never had a shader that spills. 156/156, 60/60 and 16/16 images identical, check.sh passes.
+- No shader seen so far in vkmark, EmulationStation or the emulators is known to spill, so this won't change their speed.
+- `PCO_DEBUG=ra_force_spill` never ends, so it's no use as a test.
 
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
@@ -333,9 +345,6 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 ## To check next
 
 - [x] CPU time of the driver in a real game: see "CPU cost of a draw and of a render pass". That game is limited by the GPU now.
-- [ ] **A shader that needs far more registers than there are takes minutes to compile** (old and new driver): one value is
-      spilled at a time and the whole allocation is redone after each. `spill.frag` with 64 vec4 takes 17 s, with 68 more than 25 s.
-      Spill several values per round. `PCO_DEBUG=ra_force_spill` never ends, so it's no use as a test.
 - [ ] Small constant uploads per draw (sample locations, blend constants, front face, dynamic buffers): each is an allocation of
       its own. Submitting 50 passes takes 2.8 ms.
 - [ ] Timestamp queries: the driver reports none (`timestampValidBits = 0`), games can't measure the GPU.

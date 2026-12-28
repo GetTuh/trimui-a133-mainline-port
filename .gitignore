@@ -35,6 +35,7 @@
 !tools/padview/**
 !tools/gpu/
 !tools/gpu/*.c
+!tools/gpu/*.py
 !tools/gpu/*.sh
 !tools/gpu/*.vert
 !tools/gpu/*.frag
