@@ -1,7 +1,21 @@
 # OS: Knulli on the mainline kernel
 
 Goal: a Buildroot system with EmulationStation like Knulli's, on this repository's boot chain, kernel and open GPU driver.
-Status 2026-12-28: only Knulli's sources were read, nothing is built or tested.
+Status 2026-12-28: Knulli's image is on the card, our layer is built, nothing has been started yet.
+
+## How the test system is built
+
+Knulli's system is one squashfs file. It stays unmodified; a directory with our files is mounted on top (overlayfs).
+
+- Card: partition 4 (LABEL=TSPOS, from sector 16777216) with `boot/knulli`, `layer/`, `upper/`, `userdata/`.
+- `os/mklayer.py`: puts the layer together: Mesa (Vulkan, Zink for EGL and OpenGL ES) and SDL2 2.32.8 (Wayland) built against
+  Ubuntu 24.04's arm64 packages (glibc 2.39, Knulli has 2.40), sway 1.9 in `/opt/tsp`, scripts from `os/layer`.
+- `os/tsp-knulli.sh`: runs it in a chroot of the running system. Knulli's init scripts don't run there.
+- **Never run `S02resize`, `S11share` or `knulli-part` unchanged:** they choose disks by partition number, and resize or format.
+- Kernel options needed: squashfs with zstd, overlayfs, uinput, uhid, hidraw, joydev, exFAT, NTFS, zram.
+- Mesa: build `src/git_sha1.h` first (`ninja src/git_sha1.h`), a file that needs it can be compiled too early. EGL's `.pc` file
+  (libegl-dev) has to be there for SDL2, or it silently leaves out Wayland. mesa needs the `wayland-scanner` of the same version
+  as the libraries.
 
 ## Sources
 
@@ -17,7 +31,7 @@ Status 2026-12-28: only Knulli's sources were read, nothing is built or tested.
 | Kernel 4.9.191, prebuilt `uImage` and modules | Linux 7.3.4 with `patches/linux` |
 | Prebuilt `boot0`, `boot_package.fex`, `BR2_PACKAGE_UBOOT_A133` | U-Boot and TF-A from this repository |
 | `BR2_PACKAGE_POWERVR_GE8300_DRIVER`, `mali_icd.json`, SDL2 patch for the closed driver | Mesa: Vulkan, and OpenGL ES through Zink |
-| `trimui_inputd` (S12) | Not needed: the kernel has one gamepad device |
+| `trimui_inputd` (S12) | Not needed: the kernel has one gamepad device (L2 and R2 were missing, Linux 0108) |
 | `setalpha` (S13) | Not needed: a workaround for the stock display driver |
 | `insmod xradio_*_tsp.ko` (S03, pm/sleep.d) | Driver of the kernel, no unloading for suspend |
 | `brightness` (closed tool) | `/sys/class/backlight` |
@@ -34,4 +48,5 @@ Status 2026-12-28: only Knulli's sources were read, nothing is built or tested.
 - [ ] Knulli patches RetroArch, PPSSPP and SDL2 for the closed driver. They may be wrong or useless with Mesa.
 - [ ] Toolchain headers: Knulli builds against 4.9 headers.
 - [ ] Prebuilt programs in the overlay that link against the closed driver (`ppsspp_libretro.so`, flycast's SDL2).
-- [ ] Space for a full build: the PC had 28 GB free.
+- [ ] L2 and R2 with real button presses.
+- [ ] A full build: the PC has about 20 GB free and four cores at 1.1 GHz, a kernel alone takes over an hour.

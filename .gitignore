@@ -56,3 +56,12 @@
 !tools/fnb58_read.py
 !tools/fnb58_logger.py
 !tools/install_fnb58_udev_rule.sh
+
+# os/: our own scripts and settings only. Libraries, Knulli's system file and images stay out.
+!os/
+!os/mklayer.py
+!os/tsp-knulli.sh
+!os/es_input_entry.xml
+!os/layer/
+!os/layer/**
+os/layer/**/*.so*

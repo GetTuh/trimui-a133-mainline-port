@@ -1,0 +1,11 @@
+#!/bin/sh
+# tsp-session <program> [args]: runs a program in the sway compositor, in landscape.
+# sway and its libraries live in /opt/tsp, separate from Knulli's.
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/0}
+mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+for c in /sys/class/drm/card*-DSI-1; do D=${c##*/}; D=/dev/dri/${D%%-*}; done
+printf '%s\n' "$@" > "$XDG_RUNTIME_DIR/tsp-app"
+export WLR_DRM_DEVICES=$D WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 WLR_RENDERER=gles2 \
+	WLR_LIBINPUT_NO_DEVICES=1 LIBSEAT_BACKEND=builtin \
+	MESA_LOADER_DRIVER_OVERRIDE=zink PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+exec /opt/tsp/bin/sway -c /etc/sway/tsp.conf

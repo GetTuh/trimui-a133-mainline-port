@@ -1,0 +1,11 @@
+#!/bin/sh
+# The panel has one mode; sway rotates it, so programs always see 1280x720.
+[ "$1" = --screen ] && shift 2
+case "$1" in
+supportSystemRotation|supportSystemReflection) exit 1 ;;
+currentMode|currentResolution) echo 1280x720 ;;
+currentOutput|listOutputs) echo DSI-1 ;;
+listModes|setMode|minTomaxResolution|minTomaxResolution-secure|setOutput|setRotation|setDPI) ;;
+*) echo "error: invalid command $1" >&2; exit 1 ;;
+esac
+exit 0

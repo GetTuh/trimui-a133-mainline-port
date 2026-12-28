@@ -1,0 +1,38 @@
+From b20a9d4fd0eaa7d64687ffba72336f4591acbbe5 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 12:27:46 +0000
+Subject: [PATCH] Input: trimui-smartpro-pad - Report L2 and R2
+
+Bit 1 of the button byte is the second shoulder button of each side. The
+input daemon of the stock based firmwares uses the same mapping.
+
+Assisted-by: Claude Opus 5.6
+---
+ drivers/input/joystick/trimui-smartpro-pad.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/input/joystick/trimui-smartpro-pad.c b/drivers/input/joystick/trimui-smartpro-pad.c
+index 63c587f8c..ca8683860 100644
+--- a/drivers/input/joystick/trimui-smartpro-pad.c
++++ b/drivers/input/joystick/trimui-smartpro-pad.c
+@@ -68,7 +68,7 @@ struct tsp_pad_side {
+ 
+ static const struct tsp_pad_side tsp_pad_left = {
+ 	.keys = {
+-		BTN_TL, 0, BTN_DPAD_UP, BTN_DPAD_LEFT,
++		BTN_TL, BTN_TL2, BTN_DPAD_UP, BTN_DPAD_LEFT,
+ 		BTN_DPAD_RIGHT, BTN_DPAD_DOWN, 0, BTN_MODE,
+ 	},
+ 	.abs_x = ABS_X,
+@@ -77,7 +77,7 @@ static const struct tsp_pad_side tsp_pad_left = {
+ 
+ static const struct tsp_pad_side tsp_pad_right = {
+ 	.keys = {
+-		BTN_TR, 0, BTN_NORTH, BTN_WEST,
++		BTN_TR, BTN_TR2, BTN_NORTH, BTN_WEST,
+ 		BTN_EAST, BTN_SOUTH, BTN_SELECT, BTN_START,
+ 	},
+ 	.abs_x = ABS_RX,
+-- 
+2.53.0
+

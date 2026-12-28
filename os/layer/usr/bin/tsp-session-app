@@ -1,0 +1,6 @@
+#!/bin/sh
+# Started by sway: runs the program of tsp-session and ends the session with it.
+export SDL_VIDEODRIVER=wayland SDL_NOMOUSE=1
+set --; while IFS= read -r a; do set -- "$@" "$a"; done < "$XDG_RUNTIME_DIR/tsp-app"
+"$@"
+/opt/tsp/bin/swaymsg exit
