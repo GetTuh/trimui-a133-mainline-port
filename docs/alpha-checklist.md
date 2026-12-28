@@ -15,8 +15,10 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - [x] Rebuilt with the current Mesa (0041), Linux (0115) and sway (1.10, doesn't need our fix)
 - [x] Our own Buildroot image starts on the console, next to Knulli's ready-made system (2026-12-28: menu 13 s after the kernel starts, picture
   and sound server fine)
-- [ ] Clean shutdown and restart from the menu, without file system errors (restart: works and is clean on Knulli's system since `os/tsp-stop.sh`)
-- [ ] The internal storage is never written (0 sectors after each restart checked so far, on Knulli's system)
+- [ ] Clean shutdown and restart from the menu, without file system errors. [x] Restart: 5 of 5 on our own image, 28 s each, clean.
+  [ ] Shutdown: needs somebody to turn it on again
+- [x] The internal storage is never written (0 sectors after each of the 5 restarts)
+- [ ] One image that has all fixes (libseat, game launcher, RetroArch): being packed. Tested so far with these files copied onto the first one
 
 **Done when:** it starts, shuts down and restarts 5 times in a row.
 
@@ -35,7 +37,8 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - [x] Volume keys in every program, "Sparta" included (2026-12-28, confirmed by the user)
 - [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user)
 - [ ] Headphones: not tried yet
-- [ ] One game each starts, plays and quits with the buttons:
+- [ ] One game each starts, plays and quits with the buttons (started by script on our own image on 2026-12-28, full speed or close: NES, SNES,
+  Mega Drive, PSP, a port; GBA asks about a missing BIOS first):
   - [ ] NES
   - [ ] SNES
   - [ ] Mega Drive

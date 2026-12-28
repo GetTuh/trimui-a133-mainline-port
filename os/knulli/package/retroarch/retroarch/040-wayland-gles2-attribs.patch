@@ -1,0 +1,22 @@
+wayland: a build with OpenGL ES 3 has no HAVE_OPENGLES2, so the gl driver (ES 2 context) got no EGL attributes and crashed
+
+--- a/gfx/drivers_context/wayland_ctx.c
++++ b/gfx/drivers_context/wayland_ctx.c
+@@ -175,7 +175,7 @@
+    };
+ 
+ #ifdef HAVE_OPENGLES
+-#ifdef HAVE_OPENGLES2
++#ifdef HAVE_OPENGLES
+    static const EGLint egl_attribs_gles[] = {
+       WL_EGL_ATTRIBS_BASE,
+       EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+@@ -221,7 +221,7 @@
+          else
+ #endif
+ #endif
+-#ifdef HAVE_OPENGLES2
++#ifdef HAVE_OPENGLES
+             attrib_ptr = egl_attribs_gles;
+ #endif
+ #endif

@@ -105,6 +105,11 @@ Knulli's image. Knulli's own A133 patches are left out: all four are for the clo
   reboots into the ready-made image. Tested with a broken image. It doesn't notice a system that hangs: delete `system` over SSH.
 - After changing a package: `sh os/knulli/build.sh src <mesa> rebuild <package>...`. A plain Buildroot rebuild leaves old copies in the image,
   because every package keeps its own copy of what it depends on (found with `mesa-powervr`: new driver built, old one in the image).
+- **First start of our own image (2026-12-28)**, menu 13 s after the kernel starts. What was missing:
+  - sway had no access to the screen: `BR2_PACKAGE_SEATD_BUILTIN` (board file).
+  - No game started: EmulationStation's `gamesdb.xml` says `id` now, Knulli's launcher looked for `name` (`patches/0004`).
+  - RetroArch crashed with its `gl` driver: no EGL attributes for OpenGL ES 2 in a build with ES 3 (`package/retroarch/retroarch/040`).
+  - After an error box in the menu, `os/emutest.sh` can't start more games: restart the menu first.
 - **Restarts and turning off** left the card's file systems unclean every time ("recovery complete" at each start): init's `umount -a` runs
   while the menu, sound and swap still use them. `os/tsp-stop.sh` (inittab `::shutdown:`) ends those first. Clean since then.
 

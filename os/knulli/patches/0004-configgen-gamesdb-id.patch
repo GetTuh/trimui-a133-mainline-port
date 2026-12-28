@@ -1,0 +1,32 @@
+configgen: EmulationStation's gamesdb.xml uses id instead of name now. Without this no game starts.
+
+--- a/package/system/knulli-configgen/configgen/configgen/controllersConfig.py
++++ b/package/system/knulli-configgen/configgen/configgen/controllersConfig.py
+@@ -190,12 +190,16 @@
+     if system in ['naomi', 'naomi2', 'atomiswave', 'fbneo', 'mame', 'neogeo', 'triforce', 'hypseus-singe', 'model2', 'model3', 'hikaru', 'gaelco', 'cave3rd', 'namco2x6']:
+         targetSystem = 'arcade'
+ 
++    # EmulationStation's gamesdb.xml says "id" now, older ones say "name"
++    def nodeName(node: ET.Element) -> str:
++        return node.get("id") or node.get("name") or "?"
++
+     for nodesystem in root.findall(".//system"):
+-        for sysname in nodesystem.get("name").split(','):
++        for sysname in nodeName(nodesystem).split(','):
+             if sysname == targetSystem:
+                 # search the game named default
+                 for nodegame in nodesystem.findall(".//game"):
+-                    if nodegame.get("name") == "default":
++                    if nodeName(nodegame) == "default":
+                         for child in nodegame:
+                             for attribute in child.attrib:
+                                 key = "{}_{}".format(child.tag, attribute)
+@@ -203,7 +207,7 @@
+                                 eslog.info("found game metadata {}={} (system level)".format(key, res[key]))
+                         break
+                 for nodegame in nodesystem.findall(".//game"):
+-                    if nodegame.get("name") != "default" and nodegame.get("name") in game:
++                    if nodeName(nodegame) != "default" and nodeName(nodegame) in game:
+                         for child in nodegame:
+                             for attribute in child.attrib:
+                                 key = "{}_{}".format(child.tag, attribute)
