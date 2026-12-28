@@ -1,0 +1,59 @@
+From 9446e56a3463b7e8218db359fbe3deac4c3b7b3a Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 14:13:41 +0000
+Subject: [PATCH] drm/panel: otm1289a: Assume an ER68576 if the ID can't be
+ read
+
+On some boots every read of the panel ID fails with -EIO, also after the
+panel was switched off and on. The driver then used the OTM1289A table. All
+panels of this board seen so far are ER68576, so use that table instead. The
+assume_er68576 parameter restores the old choice.
+
+Assisted-by: Claude Opus 5.6
+---
+ .../gpu/drm/panel/panel-orisetech-otm1289a.c  | 21 ++++++++++++++-----
+ 1 file changed, 16 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c b/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c
+index 2c82e9e03..519694193 100644
+--- a/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c
++++ b/drivers/gpu/drm/panel/panel-orisetech-otm1289a.c
+@@ -220,9 +220,18 @@ static inline struct otm1289a *panel_to_otm1289a(struct drm_panel *panel)
+ 
+ /*
+  * Like the stock boot loader, tell the controllers apart by their DCS ID
+- * registers. Anything that is not an ER68576, or a failed read, gets
+- * the OTM1289A table, which is also the stock fallback.
++ * registers. Anything that is not an ER68576 gets the OTM1289A table, which is
++ * also the stock fallback.
++ *
++ * On some boots every read fails, no matter how often it is repeated. All
++ * panels seen so far are ER68576, and the wrong table leaves the screen dark,
++ * so assume that one then.
+  */
++static bool assume_er68576 = true;
++module_param(assume_er68576, bool, 0644);
++MODULE_PARM_DESC(assume_er68576,
++		 "Use the ER68576 init sequence if the panel ID can't be read");
++
+ static bool otm1289a_is_er68576(struct otm1289a *ctx)
+ {
+ 	struct mipi_dsi_device *dsi = to_mipi_dsi_device(ctx->dev);
+@@ -243,9 +252,11 @@ static bool otm1289a_is_er68576(struct otm1289a *ctx)
+ 		}
+ 
+ 		if (ret != 1) {
+-			dev_warn(ctx->dev, "panel ID read 0x%02x failed (%d)\n",
+-				 regs[i], ret);
+-			return false;
++			dev_warn(ctx->dev,
++				 "panel ID read 0x%02x failed (%d), using %s\n",
++				 regs[i], ret,
++				 assume_er68576 ? "ER68576" : "OTM1289A");
++			return assume_er68576;
+ 		}
+ 	}
+ 
+-- 
+2.53.0
+

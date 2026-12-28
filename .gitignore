@@ -61,6 +61,7 @@
 !os/
 !os/mklayer.py
 !os/tsp-knulli.sh
+!os/knulli-es.sh
 !os/es_input_entry.xml
 !os/layer/
 !os/layer/**

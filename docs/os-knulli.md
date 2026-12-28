@@ -1,7 +1,8 @@
 # OS: Knulli on the mainline kernel
 
 Goal: a Buildroot system with EmulationStation like Knulli's, on this repository's boot chain, kernel and open GPU driver.
-Status 2026-12-28: Knulli's image is on the card, our layer is built, nothing has been started yet.
+Status 2026-12-28: EmulationStation starts and draws correctly on Linux 7.3.4 and the open driver, about 4% CPU in the menu.
+Started by hand with `os/knulli-es.sh`, in the cage compositor of the Alpine chroot. No sound, buttons and games not tested.
 
 ## How the test system is built
 
@@ -41,7 +42,20 @@ Knulli's system is one squashfs file. It stays unmodified; a directory with our 
 | `rtk_hciattach` for Bluetooth | The uploader of this repository |
 | USB modes: `adb`, others in S28usbmode | configfs gadget, NCM works |
 
+## Found while starting it
+
+- Knulli's Vulkan loader has no Wayland support: Zink then crashes in `zink_kopper_displaytarget_create` when a window is
+  created. The layer replaces `libvulkan.so.1`.
+- SDL2 needs `/usr/share/X11/xkb`, which Knulli doesn't have ("Failed to create XKB context").
+- sway: `gbm_create_device failed`. It allocates buffers on the display controller, which can't render. Mesa needs a software
+  driver (`-Dgallium-drivers=zink,softpipe`) for that; being built.
+- The panel ID can't be read on some boots, the screen then stayed dark. Linux 0109 assumes the ER68576. Not confirmed yet:
+  the boot after it could read the ID again.
+
 ## To check
+
+- [ ] Sound: "ALSA: Couldn't open audio device: Host is down" (PipeWire/PulseAudio isn't running in the chroot).
+- [ ] A game in RetroArch, and the standalone emulators.
 
 - [ ] EmulationStation and SDL2 need a display path: Knulli draws through the closed driver straight to the framebuffer. Here
       either SDL's KMS/DRM or Wayland, and the panel is portrait, so something has to rotate the picture.

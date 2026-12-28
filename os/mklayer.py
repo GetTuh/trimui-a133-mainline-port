@@ -10,10 +10,11 @@ root, mesa, sdl, src, out = sys.argv[1:]
 libdir = f"{root}/usr/lib/aarch64-linux-gnu"
 # Part of Knulli's system, or replaced by our Mesa
 SYSTEM = re.compile(r"^(ld-linux|libc\.so|libm\.so|libdl\.|librt\.|libpthread\.|libresolv\.|libstdc\+\+|libgcc_s|libudev\.|"
-                    r"libEGL|libGLES|libgbm|libGL|libvulkan)")
+                    r"libEGL|libGLES|libgbm|libGL)")
 # Used by Mesa and SDL2 in every program
 SHARED = ["libdrm.so.2", "libwayland-client.so.0", "libwayland-server.so.0", "libwayland-cursor.so.0",
-          "libwayland-egl.so.1", "libxkbcommon.so.0"]
+          "libwayland-egl.so.1", "libxkbcommon.so.0",
+          "libvulkan.so.1"]  # Knulli's Vulkan loader has no Wayland support
 
 def needed(f):
     t = subprocess.run(["readelf", "-d", f], capture_output=True, text=True).stdout
@@ -77,6 +78,8 @@ for link, target in (("libGLES_CM.so", "libGLESv1_CM.so.1"), ("libGLES_CM.so.1",
     if not os.path.lexists(p):
         os.symlink(target, p)
 put(sdl, f"{out}/usr/lib/libSDL2-2.0.so.0.3200.8")
+# Keyboard maps for sway and SDL2
+shutil.copytree(f"{root}/usr/share/X11/xkb", f"{out}/usr/share/X11/xkb", symlinks=True, dirs_exist_ok=True)
 icd = f"{out}/usr/share/vulkan/icd.d"
 os.makedirs(icd, exist_ok=True)
 for f in os.listdir(f"{mesa}/usr/share/vulkan/icd.d"):

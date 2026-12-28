@@ -8,4 +8,5 @@ printf '%s\n' "$@" > "$XDG_RUNTIME_DIR/tsp-app"
 export WLR_DRM_DEVICES=$D WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 WLR_RENDERER=gles2 \
 	WLR_LIBINPUT_NO_DEVICES=1 LIBSEAT_BACKEND=builtin \
 	MESA_LOADER_DRIVER_OVERRIDE=zink PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+# The software path for buffers: the display controller cannot render, the GPU cannot display
 exec /opt/tsp/bin/sway -c /etc/sway/tsp.conf
