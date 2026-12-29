@@ -54,6 +54,9 @@ BR2_PACKAGE_GPTFDISK_SGDISK=y
 # MISC
 BR2_PACKAGE_PYTHON3_XZ=y
 
+# For PortMaster's games made with LOVE
+BR2_PACKAGE_LIBTHEORA=y
+
 
 # sway opens the screen itself (LIBSEAT_BACKEND=builtin in tsp-session), without a daemon
 BR2_PACKAGE_SEATD_BUILTIN=y

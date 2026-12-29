@@ -127,7 +127,7 @@ The biggest and riskiest item, so it gets its own milestone.
 - [x] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history (2026-12-29: 173 commits searched for the
   network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
 - [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). The licence texts are in the card file. Still open:
-  the source archives next to the release, and a licence for the game frames (`knulli-bezels`) or leave them out
+  the source archives next to the release. The game frames (`knulli-bezels`, no licence) are left out
 - [ ] Builds from the repo alone (2026-12-29: `os/release.sh` and `docs/build.md` written, first full run started from a fresh clone)
 - [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
   All 30 private words of the user's console planted in a text: none got through. In the image since `a133-m4`)
@@ -166,10 +166,11 @@ The biggest and riskiest item, so it gets its own milestone.
 - Fixed 2026-12-29: in PPSSPP every combination with Menu (brightness, save state) opened the pause menu as well
 - Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
 
-- **Open, found by the user 2026-12-29: Wi-Fi drops, and connecting from the menu says "Wi-Fi configuration error".** The connection was lost three
-  times within 3 minutes after 19 minutes without a problem. One fault found in `tsp-wifi.sh` (a new connection wasn't started while the old one
-  was still ending), fixed but not tested yet, and it doesn't explain the drops
-- PortMaster is installed by itself at the first start (`tsp-portmaster`, 2026-12-29): not tested on the console yet
+- [x] "Wi-Fi configuration error" when connecting from the menu, found by the user 2026-12-29: the new connection wasn't started while the old one
+  was still ending. Reproduced on the console with the old script (no connection after 45 s); with the new one 3 of 3 connected
+- [ ] **Open: Wi-Fi drops** ("Connection to AP lost", again and again within minutes, once with "missed interrupt" before it). Cause unknown
+- PortMaster is installed by itself at the first start (`tsp-portmaster`): the script ran on the console in 4.5 s, PortMaster opens and updated
+  itself (2026-12-29). Not tested yet: a port, and the first start of a fresh card
 
 ## Good first tasks
 

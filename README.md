@@ -1,4 +1,4 @@
-# SqueezeOS (working title)
+# Squeezers OS
 
 A games system for the **TrimUI Smart Pro** (TG5020, Allwinner A133 Plus) on current Linux and an open graphics driver. It runs from the SD
 card. The stock system on the console's internal storage isn't touched: take the card out and it starts as before.

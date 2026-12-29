@@ -1,0 +1,12 @@
+The frames around the games (knulli-bezels) have no licence, so the image can't have them.
+diff --git a/package/system/knulli-system/Config.in b/package/system/knulli-system/Config.in
+--- a/package/system/knulli-system/Config.in
++++ b/package/system/knulli-system/Config.in
+@@ -1244,7 +1244,6 @@
+ 	# RetroArch frontend and core data
+ 	select BR2_PACKAGE_RETROARCH
+ #	select BR2_PACKAGE_BATOCERA_BEZEL
+-	select BR2_PACKAGE_KNULLI_BEZELS
+ 	select BR2_PACKAGE_BATOCERA_CONTROLLER_OVERLAYS
+ 	select BR2_PACKAGE_KNULLI_SHADERS
+ 	select BR2_PACKAGE_SHARP_SHIMMERLESS_SHADER

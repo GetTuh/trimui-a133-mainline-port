@@ -29,12 +29,8 @@ whose licence file doesn't match the recipe's checksum were added by hand.
 - The Wi-Fi and Bluetooth firmware (no licence to pass it on): copied from the console's own stock system at the first start.
 - Five small programs that Knulli's sources only contain compiled, without a source or licence we could find (`batteryplus`, `fb-flush`,
   `ff-rumble`, `gpu-boost`, `idlewatcher`). `os/knulli/.../tsp-rumble.c` replaces the one we need.
+- Knulli's frames around the games ([knulli-bezels](https://github.com/chrizzo-hb/knulli-bezels), by chrizzo-hb and mugwomp93): no licence.
 - BIOS files and commercial games. Knulli's demo games are removed as well.
-
-## Still open
-
-- **The frames around the games** ([knulli-bezels](https://github.com/chrizzo-hb/knulli-bezels), by chrizzo-hb and mugwomp93) have no licence. Before a
-  release: ask their authors, or leave them out.
 
 ## Source code
 
