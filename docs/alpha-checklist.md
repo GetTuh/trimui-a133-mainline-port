@@ -173,7 +173,7 @@ The biggest and riskiest item, so it gets its own milestone.
   itself (2026-12-29). The port RVGL was downloaded and starts, with the controller. Not tested yet: the first start of a fresh card
 - [x] Our own theme (`es-theme-squeezers`, 2026-12-29), looks like a row of cards on a dark background; the menu calls itself Squeezers OS
 - New ports were missing from the menu when PortMaster had updated itself in the same session (it replaces its own running script, which then stops
-  before it refreshes the list; found by the user 2026-12-29). `tsp_portmaster_hooks.sh` refreshes it now: not tested yet
+  before it refreshes the list; found by the user 2026-12-29). `tsp_portmaster_hooks.sh` refreshes it now (tested: PortMaster killed on purpose, the new entry was there)
 
 ## Good first tasks
 
