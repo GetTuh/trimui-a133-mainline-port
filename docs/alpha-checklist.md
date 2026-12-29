@@ -16,7 +16,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - M4: sleep and wake with the power button a few more times (picture back once after 3 h 18 min of sleep, confirmed by the user 2026-12-29)
 - M4 or M6: try a boot loader with memory timing found on each console (see Known issues). Same risk and same few minutes with a card reader as the
   sleep firmware, so both at once
-- M3: headphones: does the sound switch over, is it loud enough, any noise?
+- M3: headphones once more: loud enough with the button file fixed?
 - M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
 - M3: a Dreamcast game (and its BIOS), an N64 and a PS1 game, played for a few minutes
 - M2: a blank card flashed with the file (no spare card at the moment)
@@ -54,7 +54,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - [x] Volume keys in every program, "Sparta" included (2026-12-28, confirmed by the user)
 - [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user)
-- [ ] Headphones: not tried yet
+- [x] Headphones work (2026-12-29, by hand by the user). Then 18 dB quieter like in stock (see the button file in Known issues): to listen again
 - [ ] One game each starts, plays and quits with the buttons. "Scripted" below: started, right picture, sound output running, Menu + Start ends it
   (2026-12-28, with a virtual gamepad that has the same name as the real one). Still to do for all: play for a while by hand
   - [x] scripted: NES, SNES, Mega Drive, GBA, PSP, a port ("Sparta")
@@ -146,7 +146,7 @@ The biggest and riskiest item, so it gets its own milestone.
   patches that do the same (`board/smartpro/u-boot/patches/0002` and `0003`). Found 2026-12-29 while reading its source, not tried here
 - Sleep is light sleep only (s2idle), so the battery keeps draining faster than in stock's sleep
 - Heavy games get hot without a fan (87-90 C seen before the thermal fix 0118) and then slow down
-- PS1, N64 and Dreamcast: only tried with free test programs, or not at all (Dreamcast needs a BIOS). Headphones: not tried
+- PS1, N64 and Dreamcast: only tried with free test programs, or not at all (Dreamcast needs a BIOS).
 - N64 games built with the new libdragon toolkit stay black
 - The battery percentage hasn't been checked over a full discharge
 - The image may be given away but not sold: some emulators and themes are non-commercial (`docs/licences.md`)
@@ -154,6 +154,9 @@ The biggest and riskiest item, so it gets its own milestone.
   a game, waiting for its sound thread (2026-12-29). Nothing in the system does this; to mute, use volume 0, or switch off only `Speaker`
 - To check: do video previews play in the power saver mode "enhanced"?
 - Seen twice in about 70 starts, before the next fix: a start through the web interface took over 12 s. Not reproduced since, the cause isn't proven
+- Fixed 2026-12-29 (found by the user): **volume keys, Menu + volume and the power button did nothing** in our own image. It had Knulli's general
+  button file instead of the Smart Pro's (`multimedia_keys.conf`). With it, headphones also get stock's lower level. The earlier checks were
+  made on Knulli's ready-made system, which has the right one
 - Fixed 2026-12-29: **the console could freeze while starting** (seen once in about 90 boots, text on the screen, only holding the power button
   helped). The serial port of a gamepad half stayed in its speed setting mode, and its interrupt kept a core busy forever (Linux 0119). Restarting the
   ports in a loop froze within 1 to 65 rounds before, 0 times in 200 now. If a start ever hangs for another reason, the watchdog now restarts
@@ -194,7 +197,7 @@ Not before the alpha is out.
     options, controls, cheats and shaders. "Advanced" is one step back (B): RetroArch's main menu. In PPSSPP it opens the pause menu (states,
     settings). Menu + another button, or Menu held for longer than 0.6 s, doesn't open it. `tsp-menukey.c`, no CPU use while waiting.
     Tested: `tests/menukey_test.py` 10 of 10, PPSSPP 20 of 20 presses, RetroArch open and close
-  - [ ] By hand, by the user: does it feel right, are these the right entries?
+  - [x] By hand, by the user (2026-12-29): works, but no visible way out. It was called "Close Content", now "Exit Game" (RetroArch patch 0001)
   - [ ] An "Advanced" entry in the menu itself needs a change in RetroArch. Ports have their own menus
 - [x] PPSSPP shown directly (2026-12-29, all programs)
 - [x] "Show framerate" for PPSSPP, and its rewind (2026-12-29: Knulli wrote option names PPSSPP doesn't know any more)

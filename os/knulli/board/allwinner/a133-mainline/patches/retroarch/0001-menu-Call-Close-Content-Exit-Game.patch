@@ -1,0 +1,19 @@
+menu: Call "Close Content" "Exit Game"
+
+The menu of the console starts RetroArch with a game, so closing the content ends RetroArch and leads back to the list of games.
+
+--- a/intl/msg_hash_us.h
++++ b/intl/msg_hash_us.h
+@@ -9257,11 +9257,11 @@
+    )
+ MSG_HASH(
+    MENU_ENUM_LABEL_VALUE_CLOSE_CONTENT,
+-   "Close Content"
++   "Exit Game"
+    )
+ MSG_HASH(
+    MENU_ENUM_SUBLABEL_CLOSE_CONTENT,
+-   "Close the content. Any unsaved changes might be lost."
++   "Back to the list of games. Save first if you want to go on later."
+    )
+ MSG_HASH(
