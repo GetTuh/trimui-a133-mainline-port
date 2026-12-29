@@ -143,6 +143,7 @@ The biggest and riskiest item, so it gets its own milestone.
 - If the speaker **and** the headphone output are switched off in the mixer, the sound converter stops, and the menu hangs at the next start of
   a game, waiting for its sound thread (2026-12-29). Nothing in the system does this; to mute, use volume 0, or switch off only `Speaker`
 - To check: do video previews play in the power saver mode "enhanced"?
+- Fixed 2026-12-29: in PPSSPP every combination with Menu (brightness, save state) opened the pause menu as well
 - Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
 
 ## Good first tasks
@@ -171,9 +172,13 @@ Not before the alpha is out.
   - BORE: its patch is reported not to build on 7.3, so try it with the upgrade to 7.4
 - [x] zram as swap, 512 MB, lz4 (was already done when this list was made)
 - GPU clock and voltage scaling (fixed at 702 MHz)
-- **Our own quick menu in games** (asked for by the user, 2026-12-28): a single press of Menu opens it over the game, with save and load state,
-  options, cheats, and "Advanced", which opens RetroArch's own menu. Menu + another button must keep working (volume, brightness, quit).
-  To find out: programs that aren't RetroArch (PPSSPP, ports) need their own way to save, load and pause
+- **Our own quick menu in games** (asked for by the user, 2026-12-28)
+  - [x] First version (2026-12-29): a short press of Menu alone opens and closes RetroArch's quick menu, cut down to resume, restart, close, states,
+    options, controls, cheats and shaders. "Advanced" is one step back (B): RetroArch's main menu. In PPSSPP it opens the pause menu (states,
+    settings). Menu + another button, or Menu held for longer than 0.6 s, doesn't open it. `tsp-menukey.c`, no CPU use while waiting.
+    Tested: `tests/menukey_test.py` 10 of 10, PPSSPP 20 of 20 presses, RetroArch open and close
+  - [ ] By hand, by the user: does it feel right, are these the right entries?
+  - [ ] An "Advanced" entry in the menu itself needs a change in RetroArch. Ports have their own menus
 - [x] PPSSPP shown directly (2026-12-29, all programs)
 - [x] "Show framerate" for PPSSPP, and its rewind (2026-12-29: Knulli wrote option names PPSSPP doesn't know any more)
 - [x] The menu's web interface started a game once for every system it is listed in, so Doom started twice (fixed 2026-12-29)

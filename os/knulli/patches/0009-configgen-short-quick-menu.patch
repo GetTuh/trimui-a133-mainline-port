@@ -1,0 +1,19 @@
+configgen: Show only what is needed while playing in RetroArch's quick menu, which a short press of Menu opens: resume, restart, states,
+options, controls, cheats, shaders, close. Everything else is one step back (B), in the main menu. A line like
+global.retroarch.quick_menu_show_information=true in knulli.conf brings an entry back.
+
+--- a/package/system/knulli-configgen/configgen/configgen/generators/libretro/libretroConfig.py
++++ b/package/system/knulli-configgen/configgen/configgen/generators/libretro/libretroConfig.py
+@@ -148,6 +148,12 @@
+     retroarchConfig['menu_show_load_content_animation'] = 'false' # hide popup when starting a game
+     retroarchConfig['menu_swap_ok_cancel_buttons'] = swapButtons  # Set the correct value to match ES confirm /cancel inputs
+ 
++    # Keep the quick menu short
++    for entry in ( 'add_to_favorites', 'start_recording', 'start_streaming', 'set_core_association', 'reset_core_association',
++                   'save_core_overrides', 'save_content_dir_overrides', 'save_game_overrides', 'information', 'download_thumbnails',
++                   'take_screenshot', 'savestate_submenu', 'game_ai' ):
++        retroarchConfig['quick_menu_show_' + entry] = 'false'
++
+     retroarchConfig['video_driver'] = '"' + gfxBackend + '"'  # needed for the ozone menu
+     # Set Vulkan
+     if system.isOptSet("gfxbackend") and system.config["gfxbackend"] == "vulkan":

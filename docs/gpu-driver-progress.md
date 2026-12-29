@@ -329,6 +329,14 @@ shaders again, much of it in the middle of playing. Now compiled shaders are kep
 
 The first start gains, too, where a program creates the same pipeline several times (RetroArch: 32 of 47).
 
+"Sparta", scripted first fight at 1608 MHz, one run each (the first 10 s are loading):
+
+| | before | first start with the cache | second start |
+|---|---|---|---|
+| average | 41.5 fps | 39.9 fps | **42.2 fps** |
+| slowest frame of each second, average | 52 ms | 60 ms | **37 ms** |
+| slowest frame of all | 1185 ms | 1486 ms | **231 ms** |
+
 - The key is computed before the SPIR-V is translated, because that is half of the time. It has the shaders, the layout, the render targets, and
   the compiler's inputs collected by the same functions that prepare them for compiling, so a new input there ends up in the key.
 - Not cached: statistics and internal representations asked for, YCbCr conversions, any `PCO_DEBUG`, `PCO_DEBUG_PRINT` or `PCO_SKIP_PASSES`.
