@@ -1,7 +1,7 @@
 #!/bin/sh
 # pmcmp.sh <ref driver> <new driver>: images and times of an indexed mesh with small triangles,
 # with and without blending (run in the chroot, needs vkfs as /root/t/vkfsm, mesh.vert and m_*.frag in /root/t/mesh)
-export MESA_SHADER_CACHE_DISABLE=1 PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+export MESA_SHADER_CACHE_DISABLE=${NC-1} PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
 W=/tmp/pm; rm -rf $W; mkdir -p $W; cd /root/t/mesh || exit 1
 for f in m_*.frag.spv; do for b in 0 3; do
 	x=$W/$f-$b

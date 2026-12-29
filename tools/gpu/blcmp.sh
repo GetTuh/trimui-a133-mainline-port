@@ -1,6 +1,6 @@
 #!/bin/sh
 # blcmp.sh <ref> <new>: compares blended images of two drivers (run in the chroot)
-export MESA_SHADER_CACHE_DISABLE=1 PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
+export MESA_SHADER_CACHE_DISABLE=${NC-1} PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
 O=/tmp/blcmp; mkdir -p $O; cd /root/t
 one() { # ref new shader
 for f in "" "fmt=srgb"; do for m in "1 15" "2 15" "3 15" "4 15" "5 15" "6 15" "7 15" "8 15" "0 7" "4 7"; do

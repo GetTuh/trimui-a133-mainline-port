@@ -315,6 +315,29 @@ the size after rotation (1280x720), and so never showed it directly. Fix: `os/kn
 - "Sparta", first fight, CPU at most 1608 MHz, average of 55 s: 38.2, 38.6 -> **40.4, 40.3 fps**, together with the kernel without function tracing
   (`docs/alpha-checklist.md`). The runs before were made earlier the same day, not in turns.
 
+### Shader cache (Mesa 0043, 2026-12-29)
+
+The driver created a pipeline cache and a disk cache, but never put anything in them, so every start of a program compiled all of its
+shaders again, much of it in the middle of playing. Now compiled shaders are kept, in the program's own pipeline cache and on the card
+(`/userdata/system/.cache/mesa_shader_cache`). Time in the driver for creating pipelines, per start (menu to 40 s of play):
+
+| | pipelines | before | now, from the second start on |
+|---|---|---|---|
+| RetroArch, Vulkan, NES | 45 | 1.6 s | 0.02 s |
+| PPSSPP | 96 | 13.0-15.4 s, longest 0.47 s | 0.09 s, longest 0.012 s |
+| "Sparta" | about 200 | 22.6-22.9 s, longest 0.22 s | 0.05 s, longest 0.001 s |
+
+The first start gains, too, where a program creates the same pipeline several times (RetroArch: 32 of 47).
+
+- The key is computed before the SPIR-V is translated, because that is half of the time. It has the shaders, the layout, the render targets, and
+  the compiler's inputs collected by the same functions that prepare them for compiling, so a new input there ends up in the key.
+- Not cached: statistics and internal representations asked for, YCbCr conversions, any `PCO_DEBUG`, `PCO_DEBUG_PRINT` or `PCO_SKIP_PASSES`.
+- A new driver build or another `link_coords` setting uses other cache entries.
+- Checked: all 352 pipelines of the three programs compiled a second time in a new process, every result the same to the byte as the
+  cached one. check.sh passes, 156/156, 60/60 and 16/16 images identical to 0042 with an empty **and** with a filled cache.
+- `tools/gpu` scripts turn the disk cache off, so compile times are still measured. `NC=0` turns it on.
+- **Not seen before:** benchmarks that restart a program now differ between the first and the later starts. Start once before measuring.
+
 ### RetroArch: Vulkan instead of OpenGL (2026-12-29)
 
 Simple games used more than half of the GPU, only to scale the picture and draw the frame around it. With RetroArch's own Vulkan
