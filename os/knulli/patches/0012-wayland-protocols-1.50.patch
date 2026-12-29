@@ -1,0 +1,25 @@
+Our Mesa needs wayland-protocols 1.49 or newer. Only protocol descriptions, older ones stay in it.
+diff --git a/buildroot/package/wayland-protocols/wayland-protocols.hash b/buildroot/package/wayland-protocols/wayland-protocols.hash
+index 6fb68967..3f2dd55b 100644
+--- a/buildroot/package/wayland-protocols/wayland-protocols.hash
++++ b/buildroot/package/wayland-protocols/wayland-protocols.hash
+@@ -1,4 +1,3 @@
+-# From https://lists.freedesktop.org/archives/wayland-devel/2025-April/044161.html
+-sha256  3df1107ecf8bfd6ee878aeca5d3b7afd81248a48031e14caf6ae01f14eebb50e  wayland-protocols-1.44.tar.xz
+-sha512  8714e0bedb394c01164b9f4d839daf014f130c79782e2695a304efbe1c8ea7b1e8ef01663fec340df485b179d2bfdb3bad5fba6474d6cb24b90a622d921b419b  wayland-protocols-1.44.tar.xz
++# From subprojects/wayland-protocols.wrap in Mesa
++sha256  4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5  wayland-protocols-1.50.tar.xz
+ sha256  f1a2b233e8a9a71c40f4aa885be08a0842ac85bb8588703c1dd7e6e6502e3124  COPYING
+diff --git a/buildroot/package/wayland-protocols/wayland-protocols.mk b/buildroot/package/wayland-protocols/wayland-protocols.mk
+index ea0ad762..551f20a0 100644
+--- a/buildroot/package/wayland-protocols/wayland-protocols.mk
++++ b/buildroot/package/wayland-protocols/wayland-protocols.mk
+@@ -4,7 +4,7 @@
+ #
+ ################################################################################
+ # batocera - bump
+-WAYLAND_PROTOCOLS_VERSION = 1.44
++WAYLAND_PROTOCOLS_VERSION = 1.50
+ WAYLAND_PROTOCOLS_SITE = https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/$(WAYLAND_PROTOCOLS_VERSION)/downloads
+ WAYLAND_PROTOCOLS_SOURCE = wayland-protocols-$(WAYLAND_PROTOCOLS_VERSION).tar.xz
+ WAYLAND_PROTOCOLS_LICENSE = MIT
