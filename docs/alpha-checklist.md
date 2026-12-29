@@ -8,15 +8,14 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 2. A new idea goes to **Parking lot**, not into the open milestone.
 3. A bug stops the open milestone only if it breaks its "Done when" line. Otherwise it goes to **Known issues**.
 
-**Open now: M6, only what needs no hardware risk** (the user, 2026-12-29: "work on something less risky"; M4 is paused before the first try of the new boot firmware) (M3 waits only for things the user has to do; M1 done 2026-12-28; M2 done except for a real blank card: the user has no spare one, so it stays open, 2026-12-28)
+**Now: testing (QA) before the alpha** (the user, 2026-12-29). No new features: only bugs, licences, build steps and texts. New ideas go to the
+Parking lot. Memory timing for other consoles isn't tried before the alpha: there is only one console here, so the README says that it has only
+run on one.
 
 ## Waiting for the user
 
 - M4: be there when the new boot firmware (sleep stage 1) is tried for the first time: if it doesn't start, the card has to go into a PC
 - M4: sleep and wake with the power button a few more times (picture back once after 3 h 18 min of sleep, confirmed by the user 2026-12-29)
-- M4 or M6: try a boot loader with memory timing found on each console (see Known issues). Same risk and same few minutes with a card reader as the
-  sleep firmware, so both at once
-- M3: headphones once more: loud enough with the button file fixed?
 - M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
 - M3: a Dreamcast game (and its BIOS), an N64 and a PS1 game, played for a few minutes
 - M2: a blank card flashed with the file (no spare card at the moment)
@@ -54,7 +53,7 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - [x] Volume keys in every program, "Sparta" included (2026-12-28, confirmed by the user)
 - [x] Speakers loud enough: at stock's levels (2026-12-28, confirmed by the user)
-- [x] Headphones work (2026-12-29, by hand by the user). Then 18 dB quieter like in stock (see the button file in Known issues): to listen again
+- [x] Headphones work (2026-12-29, by hand by the user), and again with stock's level, 18 dB below the speaker's
 - [ ] One game each starts, plays and quits with the buttons. "Scripted" below: started, right picture, sound output running, Menu + Start ends it
   (2026-12-28, with a virtual gamepad that has the same name as the real one). Still to do for all: play for a while by hand
   - [x] scripted: NES, SNES, Mega Drive, GBA, PSP, a port ("Sparta")
@@ -129,7 +128,7 @@ The biggest and riskiest item, so it gets its own milestone.
   network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
 - [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). The licence texts are in the card file. Still open:
   the source archives next to the release, and a licence for the game frames (`knulli-bezels`) or leave them out
-- [ ] Builds from the repo alone on another PC, written steps
+- [ ] Builds from the repo alone (2026-12-29: `os/release.sh` and `docs/build.md` written, first full run started from a fresh clone)
 - [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
   All 30 private words of the user's console planted in a text: none got through. In the image since `a133-m4`)
 - [x] README: what it is, how to flash, how to go back to stock, what works, bug reports (2026-12-29; add the download link with the release)
@@ -141,9 +140,10 @@ The biggest and riskiest item, so it gets its own milestone.
 
 ## Known issues
 
-- **May not start on other consoles:** our boot loader uses the memory delays read from one Smart Pro (`TPR11 0x211b151e`, `TPR12 0x14141312`).
+- **May not start on other consoles** (accepted for the alpha, said in the README)**:** our boot loader uses the memory delays read from one Smart Pro (`TPR11 0x211b151e`, `TPR12 0x14141312`).
   They differ from console to console, and the stock boot loader measures them. [ZyperOS](https://github.com/tarikbc/ZyperOS) (GPL) has U-Boot
   patches that do the same (`board/smartpro/u-boot/patches/0002` and `0003`). Found 2026-12-29 while reading its source, not tried here
+- The menu's setting to sleep when nobody uses the console does nothing: Knulli's program for it has no published source, so it was left out
 - Sleep is light sleep only (s2idle), so the battery keeps draining faster than in stock's sleep
 - Heavy games get hot without a fan (87-90 C seen before the thermal fix 0118) and then slow down
 - PS1, N64 and Dreamcast: only tried with free test programs, or not at all (Dreamcast needs a BIOS).

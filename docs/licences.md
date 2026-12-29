@@ -27,10 +27,26 @@ whose licence file doesn't match the recipe's checksum were added by hand.
 ## Not in the image
 
 - The Wi-Fi and Bluetooth firmware (no licence to pass it on): copied from the console's own stock system at the first start.
+- Five small programs that Knulli's sources only contain compiled, without a source or licence we could find (`batteryplus`, `fb-flush`,
+  `ff-rumble`, `gpu-boost`, `idlewatcher`). `os/knulli/.../tsp-rumble.c` replaces the one we need.
 - BIOS files and commercial games. Knulli's demo games are removed as well.
+
+## Still open
+
+- **The frames around the games** ([knulli-bezels](https://github.com/chrizzo-hb/knulli-bezels), by chrizzo-hb and mugwomp93) have no licence. Before a
+  release: ask their authors, or leave them out.
 
 ## Source code
 
-The GPL asks whoever passes on programs to offer their source code as well. All our changes are in this repo, and `os/knulli/build.sh`
-builds the image from it. For a release, the source archives have to be kept available too: `make legal-info` collects them in
-`legal-info/sources` (about 4 GB), and they have to match the released image.
+The GPL asks whoever passes on programs to offer their source code as well. `os/release.sh` collects it in `release/sources`, and **these
+files are published together with the card file of the same build**:
+
+| File | Contents |
+|---|---|
+| `linux.tar.xz`, `u-boot.tar.xz`, `tf-a.tar.xz`, `mesa.tar.xz` | With our patches applied |
+| `buildroot-packages.tar` (in parts) | All packages of the games system as downloaded, the patches of the recipes, and their licence texts |
+| `knulli-buildroot.tar.xz` | The recipes and build scripts, with our board |
+| `alpine-packages.tar` | Recipes and sources of the base system's packages |
+| `this-repository.tar.xz` | This repository |
+
+[`build.md`](build.md) describes how to build the card file from them.

@@ -1,58 +1,55 @@
-# Kernel build on bodenserver — optimized setup
+# Building the card image
 
-The old approach (`kbuild*.sh`) was wasteful: every build ran `docker run --rm debian:bookworm` and
-`apt-get update && apt-get install` the full cross toolchain from scratch, had **no ccache**, and
-built a stale `src.tar` snapshot rather than the real tree.
+One script builds everything from this repository and public downloads: kernel, boot loader, graphics driver, the games system and the
+finished card file. It also collects the source code that has to be published next to a release.
 
-## What changed (2026-11-06)
+## What you need
 
-1. **Persistent container** `trimui-build` (`debian:bookworm`, gcc-aarch64-linux-gnu 12.2.0) —
-   the toolchain + build deps are installed once, not per build.
-2. **ccache** (20 GB at `/mnt/ext1/ccache`) wired in via `CC="ccache aarch64-linux-gnu-gcc"`.
-3. **Source sync** from the local git tree with `rsync` (excluding `.git`/`*.o`/artifacts), instead
-   of the `src.tar` snapshot.
+- A Linux PC (x86-64) with `podman`, `git`, `curl` and `python3`. Compilers aren't needed, they run in containers
+- About 150 GB of free space and 16 GB of memory or more
+- Time: the first build compiles more than 500 packages, which takes hours
 
-## Usage
+## Everything at once
 
 ```sh
-# one-time: container is already created (see /tmp/opencode/setup_build.sh)
-
-# sync current source (from the laptop, in the linux/ tree):
-rsync -az --exclude='.git/' --exclude='*.o' --exclude='*.a' --exclude='*.cmd' \
-      --exclude='*.d' --exclude='arch/arm64/boot/Image' --exclude='*.dtb' \
-      --exclude='.tmp_*' --exclude='Module.symvers' --exclude='modules.order' \
-      -e "ssh -o BatchMode=yes" ./ user@bodenserver.home-ssid:/mnt/ext1/trimui_build/linux/
-
-# build (16 threads, ccache):
-ssh user@bodenserver.home-ssid 'docker exec -d trimui-build bash -c "
-  cd /work/linux
-  export CCACHE_DIR=/ccache
-  make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CC=\"ccache aarch64-linux-gnu-gcc\" -j16 \
-       Image allwinner/sun50i-a133-trimui-smartpro.dtb > /work/build.log 2>&1"'
-
-# watch:  ssh user@bodenserver.home-ssid 'tail -f /mnt/ext1/trimui_build/build.log'
+git clone -b gpu-driver-speed https://github.com/GetTuh/trimui-a133-mainline-port
+sh trimui-a133-mainline-port/os/release.sh work
 ```
 
-Incremental rebuilds after a source change only recompile the touched objects (ccache serves the
-rest), so they finish in ~1–2 min instead of ~15 min.
+The result is in `work/release`:
 
-Config source of truth is `patches/linux/trimui-a133-smartpro_defconfig` (regenerate with
-`make trimui-a133-smartpro_defconfig`). Firmware must live in `linux/firmware/{powervr,xr829}/`
-before building (PowerVR blob from Imagination's linux-firmware fork, XR829 blobs from
-`vendor_data/firmware/`).
+| File | What it is |
+|---|---|
+| `trimui-smart-pro.img` | The card file. How to flash it: [README](../README.md) |
+| `sources/` | The source code of everything in it. Files over 2 GB are split, join them with `cat name.part* > name` |
+| `SHA256SUMS` | Checksums of both |
+| `alpine-installed` | The packages of the base system with their versions |
 
-## clangd / LSP (local laptop tree, set up 2026-11-21)
+To use the PC for something else meanwhile, limit the load: `P=2 J=4 sh .../os/release.sh work` builds two packages at a time with four jobs each.
 
-`linux/compile_commands.json` + `linux/.clangd` (both gitignored) let the clangd LSP resolve
-definitions/references across the tree. The DB is built from the *local* `.o.cmd` files (GCC 16,
-same flags as the real build), not the bodenserver container. `.clangd` strips GCC-only flags clang
-rejects (`-mabi=lp64` etc.). When adding a new `.c` file, compile it locally once, then regenerate:
+## Step by step
 
-```sh
-cd linux
-make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CC="ccache aarch64-linux-gnu-gcc" -j4 path/to/new.o
-python3 scripts/clang-tools/gen_compile_commands.py -d . -o compile_commands.json
-```
+`release.sh work <step>...` runs single steps, for example after an error or a change:
 
-`clangd --check=<file>` reports "SwapBinaryOperands ... FAIL" lines: that's clangd self-testing a
-refactoring tweak, not a code diagnostic; ignore them.
+| Step | What it does | Result in `work/` |
+|---|---|---|
+| `containers` | Makes the container with the compilers (`os/Containerfile`) | |
+| `kernel` | Linux 7.3.4 with `patches/linux`, and the graphics chip's firmware, checked by checksum | `linux/arch/arm64/boot/Image` |
+| `boot` | Trusted Firmware, U-Boot, and the uploader for the Bluetooth firmware | `u-boot/u-boot-sunxi-with-spl.bin`, `xr829_bt_up` |
+| `mesa` | Gets Mesa and applies `patches/mesa`; it is compiled in the next step | `mesa/` |
+| `knulli` | Knulli's sources with our board and patches (`os/knulli`), built with Buildroot | `knulli/out/images/rootfs.squashfs`, log in `knulli.log` |
+| `sources` | Collects the source code | `release/sources` |
+| `card` | Puts the card file together (`os/mkcard.sh`) and adds the base system's sources | `release/` |
+
+- A source tree is only fetched and patched once. To start one over, for example after changing its patches, delete its folder:
+  `work/linux`, `work/tf-a`, `work/u-boot`, `work/mesa` or `work/knulli/src`.
+- After changing one package of the games system, this is much faster than a new build:
+  `sh os/knulli/build.sh work/knulli/src work/mesa rebuild <package>`
+- How the games system is put together, and what was found on the way: [`os-knulli.md`](os-knulli.md).
+
+## Trying a build without flashing
+
+Copy `rootfs.squashfs` to the card's last partition (`TSPOS`) as `boot/<name>`, write `<name>` into the file `system` there and restart. If the
+menu ends three times in a row, the console renames `system` to `system.failed` and goes back to the image `boot/knulli`, if there is one.
+
+`image/update_sd_kernel.sh` replaces kernel and device tree on a card in a card reader.
