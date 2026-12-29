@@ -94,8 +94,8 @@ The biggest and riskiest item, so it gets its own milestone.
   (2026-12-29): 2000 MHz 41.5 fps at 83 C, 1608: 40.9 at 80 C, 1320: 37.5 at 76 C, 1080: 36.0 at 71 C; 2000 again on the warm console:
   37.0 fps at 87 C, the thermal limit had it at 1574 MHz. The user's fan was found to be off
   that night, since when isn't known, so repeat it with the fan known to be off. Longer runs decide
-- [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C with the fan off). Fixed in 0118,
-  to be tested without a fan
+- [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C with the fan off). Fixed in 0118
+  (installed 2026-12-29), to be tested without a fan
 - [ ] Backlight: a lower default
 - [ ] Heat: an hour of a heavy game without a crash, without the fan
 - [ ] Battery life measured by playing from full to empty once: menu, light game, heavy game. Last, so it measures the final settings

@@ -289,6 +289,19 @@ constant source alpha with `ONE, ONE_MINUS_SRC_ALPHA` (the compiler has already 
 other channels than alpha.
 Tried and wrong: `src * (1 - dst) + dst` written directly, with dst as the 8-bit addend of the colour terms ("V is U8" in
 `f16sop-encoding.md` doesn't work that way there). `src + dst * (1 - src)` is the same and only uses proven parts.
+**In real games it hardly shows** (2026-12-29, old and new driver in turns, fan on):
+
+| | before | now |
+|---|---|---|
+| "Sparta", first fight, CPU at most 1608 MHz, average of 56 s | 38.3, 37.7 fps | 38.2, 38.6 fps |
+| PPSSPP with Vulkan, saved scene, GPU busy over 6 s | 68, 62% | 61, 61% |
+
+Within the spread between runs (PPSSPP's first run also had 20% more GPU jobs). Both games wait for the CPU there; it may help in scenes with
+many transparent layers. PPSSPP test: `os/ppsspp-gpu-ab.sh` (needs `os/ppsspp-test.sh` as `/root/ppt.sh` and both drivers as `/mnt/os/drv-old.so`
+and `drv-new.so`).
+In "Sparta" the GPU is idle for about 19% of the time, in one gap of about 5 ms per frame, waiting for the game's CPU side. Gaps between jobs
+are negligible, so the driver isn't the limit there.
+
 Two copies of a comparison that write to the same files give false differences: `kcmp.sh` has its own folder per run.
 
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)

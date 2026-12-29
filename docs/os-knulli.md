@@ -181,6 +181,9 @@ three readings of PPSSPP's own counter 3 s apart (the scene moves on, so they do
 - [ ] sway doesn't show it directly with Vulkan (with OpenGL it does, "Sparta" with Vulkan, too). Reason unknown. Costs a copy per frame.
 - [ ] Knulli's "show FPS" option writes `ShowFPSCounter`, which 1.19 doesn't read: it's `iShowStatusFlags` in `[Graphics]` (6 = both).
 
+**After changing Mesa, build with `build.sh <checkout> <mesa> rebuild mesa-powervr`.** Buildroot doesn't see changed sources of a local tree: a plain build
+succeeds with the old driver (happened 2026-12-29). Compare the `.text` sections to check; dates and checksums change when files are stripped.
+
 ## Sound: quiet, and volume keys that ran away (2026-12-28)
 
 - **Everything was about 45 dB too quiet.** Knulli's start runs ALSA's generic defaults: about -20 dB for the DAC, -24 dB for the headphone stage that also feeds the
