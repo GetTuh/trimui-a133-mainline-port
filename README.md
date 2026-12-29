@@ -63,6 +63,10 @@ It contains versions, clocks, temperatures, a few settings and the last system m
 addresses, serial numbers and the names of your games are masked. It is plain text: please read it before you attach it to an
 [issue](https://github.com/Trimui-Squeezers/trimui-a133-mainline-port/issues), and say what you did, what you expected and what happened.
 
+## Contributing
+
+PRs are welcome, AI-assisted ones too, as long as you tested them on a real console first: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## For developers
 
 | | |
