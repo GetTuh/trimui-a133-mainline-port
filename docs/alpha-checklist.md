@@ -76,9 +76,10 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - [x] Newest image `a133-m5` (Mesa 0043, compositor and menu patches, faster starts), fresh writable layer, 2026-12-29: the same five start with the
   right picture and sound output running, and return to the menu; Menu + Start ends a NES game. Card file made from it, not started from a real card yet
-- [x] Newest image `a133-m8` (own version number, kept shaders, quick menu, faster starts, web interface fix), fresh writable layer, 2026-12-29: the same
-  five start with sound output running and return to the menu, the right game starts after two requests at once, a short press of Menu opens the
-  quick menu 20 of 20 times. Pictures not looked at again. Card file made from it, not started from a real card yet
+- [x] Newest image `a133-m9` (Linux 0120 with the start-up freeze fixed, faster boot, own version number, kept shaders, quick menu, faster game starts),
+  fresh writable layer, 2026-12-29: the same five start with the right picture and sound output running and return to the menu, the right game
+  starts after two requests at once, a short press of Menu opens the quick menu 20 of 20 times. Card file made from it, not started from a real
+  card yet
 
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
 
@@ -276,7 +277,7 @@ Shaders also no longer compile while playing: PPSSPP used to stop for up to 0.47
 |---|---|---|
 | Kernel done | 2.2 s | **0.9 s** |
 | Menu program starts | 8.0 s | **5.3 s** |
-| Menu ready | 10.4-11.2 s | **7.7 s** (one boot of 6 took 8.4 s) |
+| Menu ready | 10.4-11.2 s | **7.7-8.1 s** (8.1 s with the final image `a133-m9`, one boot; one of the earlier ones took 8.4 s) |
 
 What it took: kernel messages below "error" no longer go to the slow serial port (`loglevel=4`; set 7 in `extlinux.conf` to debug), sound and buttons
 start while the compositor does (0.4 s), and its libraries are read ahead on two other cores (`tsp-readahead.list`, 1 s). Keeping the font index
