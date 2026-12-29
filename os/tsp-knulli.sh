@@ -13,7 +13,7 @@ start)
 	[ -f "$O/boot/$S" ] || { echo "$O/boot/$S is missing, using knulli"; S=knulli; }
 	# Each system has its own changes; only the ready-made one needs our layer. /userdata is shared.
 	if [ "$S" = knulli ]; then L=$O/layer:$O/base U=$O/upper W=$O/work; else L=$O/base U=$O/upper-$S W=$O/work-$S; fi
-	mkdir -p $O/base $R $U $W $O/userdata
+	mkdir -p $O/base $R $U $W $O/userdata/music	# the menu saves favourite songs there, but does not create it
 	mnt "$O/boot/$S" $O/base "-t squashfs -o ro,loop"
 	mountpoint -q $R || mount -t overlay overlay -o lowerdir=$L,upperdir=$U,workdir=$W $R
 	mnt /proc $R/proc --bind; mnt /sys $R/sys --bind; mnt /dev $R/dev --bind; mnt /dev/pts $R/dev/pts --bind
