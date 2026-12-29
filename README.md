@@ -41,6 +41,20 @@ with EmulationStation, RetroArch and PPSSPP on the open graphics driver. It isn'
 - `os/mkcard.sh` makes one file for a whole SD card. The console's internal storage with the stock system isn't written to: without the
   card, the stock system starts as before.
 
+### Flashing it, and going back to stock
+
+There is no download yet; until then the file has to be built with `os/mkcard.sh`. It hasn't been started from a freshly flashed card yet.
+
+1. Use a card without anything you need: **flashing erases all of it**.
+2. Write `trimui-smart-pro.img` to the whole card, with balenaEtcher or `dd`. Check twice that you picked the card and not a disk of your PC.
+3. Turn the console off, put the card in, turn it on. The first start grows the last partition to the size of the card and copies the Wi-Fi
+   firmware from the console's own storage, which it only reads.
+4. Connect to Wi-Fi in the menu.
+5. Copy games to `userdata/roms/<system>` on the card's last partition (`TSPOS`), and BIOS files to `userdata/bios`. The partition is ext4,
+   which Windows can't open without extra software.
+
+**Back to stock:** turn the console off and take the card out. It then starts the stock system from its own storage.
+
 ### Reporting a bug
 
 Right after the problem, start **Bug report** from Ports (or run `sh /etc/tsp-report.sh` over SSH). It writes `bug-report-<date>.txt`

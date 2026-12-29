@@ -90,10 +90,11 @@ The biggest and riskiest item, so it gets its own milestone.
 
 - [x] The menu stops drawing when nothing moves: by far the biggest one (idle GPU jobs 339 -> 0)
 - [x] Fewer I2C transfers per CPU clock change (register cache for the voltage regulator; I2C interrupts down 84%)
-- [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames. "Sparta", first fight, one run each of 75 s, **no fan**
+- [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames. "Sparta", first fight, one run each of 75 s
   (2026-12-29): 2000 MHz 41.5 fps at 83 C, 1608: 40.9 at 80 C, 1320: 37.5 at 76 C, 1080: 36.0 at 71 C; 2000 again on the warm console:
-  37.0 fps at 87 C, the thermal limit had it at 1574 MHz. Longer runs decide
-- [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C without a fan). Fixed in 0118,
+  37.0 fps at 87 C, the thermal limit had it at 1574 MHz. The user's fan was found to be off
+  that night, since when isn't known, so repeat it with the fan known to be off. Longer runs decide
+- [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C with the fan off). Fixed in 0118,
   to be tested without a fan
 - [ ] Backlight: a lower default
 - [ ] Heat: an hour of a heavy game without a crash, without the fan
@@ -112,15 +113,30 @@ The biggest and riskiest item, so it gets its own milestone.
 - [ ] Builds from the repo alone on another PC, written steps
 - [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
   All 30 private words of the user's console planted in a text: none got through. Not in an image yet)
-- [ ] README: what it is, how to flash, how to go back to stock, what works (what it is and bug reports written 2026-12-29; flashing comes with the release)
-- [ ] Known issues, and a list of good first tasks
+- [x] README: what it is, how to flash, how to go back to stock, what works, bug reports (2026-12-29; add the download link with the release)
+- [ ] Adding games from Windows: they are on an ext4 partition, which Windows can't open, and SSH has no key by default. Options: a separate
+  exFAT partition for games, or a network share with a password. To decide with the user
+- [x] Known issues, and a list of good first tasks (2026-12-29, below; keep them current)
 
 **Done when:** the final file passes the M2 and M3 checks again on a blank card. Then release.
 
 ## Known issues
 
+- Sleep is light sleep only (s2idle), so the battery keeps draining faster than in stock's sleep
+- Heavy games get hot without a fan (87-90 C seen before the thermal fix 0118) and then slow down
+- PS1, N64 and Dreamcast: only tried with free test programs, or not at all (Dreamcast needs a BIOS). Headphones: not tried
+- N64 games built with the new libdragon toolkit stay black
+- The battery percentage hasn't been checked over a full discharge
+- The image may be given away but not sold: some emulators and themes are non-commercial (`docs/licences.md`)
 - To check: do video previews play in the power saver mode "enhanced"?
 - Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
+
+## Good first tasks
+
+- Play games of systems not listed above and report what works
+- Compare the battery percentage with the time left over a whole discharge
+- Try other SD cards, headphones, USB devices and Bluetooth controllers
+- `tools/gpu/kcmp.sh`: blend modes that are still slow (see "Left" in `gpu-driver-progress.md`)
 
 ## Dismissed
 
