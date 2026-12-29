@@ -170,7 +170,9 @@ The biggest and riskiest item, so it gets its own milestone.
   was still ending. Reproduced on the console with the old script (no connection after 45 s); with the new one 3 of 3 connected
 - [ ] **Open: Wi-Fi drops** ("Connection to AP lost", again and again within minutes, once with "missed interrupt" before it). Cause unknown
 - PortMaster is installed by itself at the first start (`tsp-portmaster`): the script ran on the console in 4.5 s, PortMaster opens and updated
-  itself (2026-12-29). Not tested yet: a port, and the first start of a fresh card
+  itself (2026-12-29). The port RVGL was downloaded and starts, with the controller. Not tested yet: the first start of a fresh card
+- New ports were missing from the menu when PortMaster had updated itself in the same session (it replaces its own running script, which then stops
+  before it refreshes the list; found by the user 2026-12-29). `tsp_portmaster_hooks.sh` refreshes it now: not tested yet
 
 ## Good first tasks
 
