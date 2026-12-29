@@ -12,7 +12,7 @@ finished card file. It also collects the source code that has to be published ne
 ## Everything at once
 
 ```sh
-git clone -b gpu-driver-speed https://github.com/Trimui-Squeezers/trimui-a133-mainline-port
+git clone https://github.com/Trimui-Squeezers/trimui-a133-mainline-port
 sh trimui-a133-mainline-port/os/release.sh work
 ```
 
