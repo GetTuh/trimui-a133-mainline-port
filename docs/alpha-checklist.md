@@ -99,8 +99,8 @@ The biggest and riskiest item, so it gets its own milestone.
 - [x] The menu's "power saver" mode did nothing (it needs a governor our kernel doesn't have). Now a limit of 1200 MHz
   (`knulli-power-mode`), can be chosen per system and game. In the image since `a133-m4`
 - [ ] "Power saver" as the default for light systems? NES, SNES, GBA, Mega Drive and Doom (one free game each, 2026-12-29) keep 58-60 frames/s
-  at 2000, 1200 and even 816 MHz (`os/light-games-cap.sh`). At 816 MHz Doom's busiest thread needs 51% of a core. Without a limit the CPU runs
-  at 1600-1950 MHz most of the time. Still to do: what it saves (only on battery), and heavier games (SNES with extra chips)
+  at 2000, 1200 and even 816 MHz (`os/light-games-cap.sh`). At 816 MHz Doom's busiest thread needs 51% of a core. Without a limit the CPU averages
+  1100-1900 MHz. (Repeated: in the first run a scripted button press had started another game, so the results were listed under the wrong names.) Still to do: what it saves (only on battery), and heavier games (SNES with extra chips)
 - [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C with the fan off). Fixed in 0118
   (installed 2026-12-29), to be tested without a fan
 - [ ] Backlight: a lower default
