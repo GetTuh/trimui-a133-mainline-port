@@ -25,10 +25,12 @@ chmod +x $r/etc/*.sh $r/root/*.sh $r/root/bt/xr829_bt_up; chmod 700 $r/root $r/r
 grep -q tsp-grow $r/etc/inittab || sed -i "s#^ttyS0:#::sysinit:/bin/sh -c \"/etc/tsp-grow.sh > /tmp/grow.log 2>\&1\"\n&#" $r/etc/inittab
 grep -q tsp-autostart $r/etc/inittab || echo "::once:/etc/tsp-autostart.sh" >> $r/etc/inittab
 chown -R 0:0 $r
+cp $r/lib/apk/db/installed /in/alpine-installed
 mkfs.ext4 -q -L TRIMUIROOT -d $r /in/rootfs.ext4 250M
 [ ! -e /in/licences.tar.gz ] || cp /in/licences.tar.gz $t/licences-of-all-packages.tar.gz
 cp /in/a133 $t/boot/a133; echo a133 > $t/system
 mkfs.ext4 -q -L TSPOS -m 0 -d $t /in/os.ext4 $(($(stat -c %s /in/a133) / 1048576 + 400))M
 ART=/in OUT=/out BOARD=/repo/image bash /repo/image/assemble_image.sh /in/rootfs.ext4 /in/os.ext4
 echo "--- inittab"; grep -v "^#" $r/etc/inittab; echo "--- sizes"; du -sm $r'
+[ ! -e "$in/alpine-installed" ] || mv "$in/alpine-installed" "$out/"
 rm -rf "$in" "$out/boot.fat32.img"; mv "$out/trimui-mainline.img" "$out/trimui-smart-pro.img"; ls -la "$out"

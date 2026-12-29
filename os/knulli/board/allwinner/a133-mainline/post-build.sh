@@ -12,6 +12,12 @@ D=$TARGET_DIR/usr/share/knulli/configgen/configgen-defaults-arch.yml
 sed -i 's/flycastvl/flycast/; s/parallel_n64/mupen64plus-next/' "$D"
 # The Menu button's helper
 "$HOST_DIR/bin/aarch64-buildroot-linux-gnu-gcc" -O2 -Wall -Werror -s -o "$TARGET_DIR/usr/bin/tsp-menukey" "$(dirname "$0")/tsp-menukey.c"
+# Vibration
+"$HOST_DIR/bin/aarch64-buildroot-linux-gnu-gcc" -O2 -Wall -Werror -s -o "$TARGET_DIR/usr/bin/tsp-rumble" "$(dirname "$0")/tsp-rumble.c"
+# Programs that Knulli only has compiled, without a source or licence that we know of
+for f in batteryplus fb-flush ff-rumble gpu-boost idlewatcher; do rm -f "$TARGET_DIR/usr/bin/$f"; done
+rm -f "$TARGET_DIR/usr/share/knulli/services/gpu_boost" "$TARGET_DIR/etc/init.d/S21batteryplus-daemon" "$TARGET_DIR/etc/init.d/S96idlewatcher-daemon" \
+	"$TARGET_DIR/usr/share/emulationstation/scripts/powermanagement-changed/restart-services.sh"
 # The BIOS check before every game: as a compiled module it doesn't have to be translated each time (0.37 -> 0.22 s)
 P=$(ls -d "$TARGET_DIR"/usr/lib/python3.*/site-packages); F=$P/knulli_systems.py
 if ! grep -q "from knulli_systems import" "$TARGET_DIR/usr/bin/knulli-systems"; then
