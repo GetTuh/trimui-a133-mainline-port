@@ -128,8 +128,8 @@ The biggest and riskiest item, so it gets its own milestone.
   network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
 - [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). The licence texts are in the card file. Still open:
   publish the source archives with the release (5.4 GB, made 2026-12-29, 0 missing). The game frames (`knulli-bezels`, no licence) are left out
-- [ ] Builds from the repo alone (2026-12-29: `os/release.sh` made the whole card file and all source archives from a fresh clone, 16:54. It had
-  to be resumed once: Mesa needed a newer `wayland-protocols`, fixed. Still to do: one run from start to end without a stop, and test the result)
+- [x] Builds from the repo alone (2026-12-30: `os/release.sh` made version 0.1 from a fresh clone in one run, 3 h 40 min on 4 cores of a desktop
+  PC. Checksums match, 0 sources missing, no private data found). Still to do: start it on a blank card
 - [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
   All 30 private words of the user's console planted in a text: none got through. In the image since `a133-m4`)
 - [x] README: what it is, how to flash, how to go back to stock, what works, bug reports (2026-12-29; add the download link with the release)
