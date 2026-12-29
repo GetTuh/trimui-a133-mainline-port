@@ -171,6 +171,7 @@ The biggest and riskiest item, so it gets its own milestone.
 - [ ] **Open: Wi-Fi drops** ("Connection to AP lost", again and again within minutes, once with "missed interrupt" before it). Cause unknown
 - PortMaster is installed by itself at the first start (`tsp-portmaster`): the script ran on the console in 4.5 s, PortMaster opens and updated
   itself (2026-12-29). The port RVGL was downloaded and starts, with the controller. Not tested yet: the first start of a fresh card
+- [x] Our own theme (`es-theme-squeezers`, 2026-12-29), looks like a row of cards on a dark background; the menu calls itself Squeezers OS
 - New ports were missing from the menu when PortMaster had updated itself in the same session (it replaces its own running script, which then stops
   before it refreshes the list; found by the user 2026-12-29). `tsp_portmaster_hooks.sh` refreshes it now: not tested yet
 
@@ -210,7 +211,8 @@ Not before the alpha is out.
 - [x] PPSSPP shown directly (2026-12-29, all programs)
 - [x] "Show framerate" for PPSSPP, and its rewind (2026-12-29: Knulli wrote option names PPSSPP doesn't know any more)
 - [x] The menu's web interface started a game once for every system it is listed in, so Doom started twice (fixed 2026-12-29)
-- RGB lights, Bluetooth in the menu, evmapy hotkeys
+- **RGB lights are broken** (reported by the user 2026-12-29): the kernel has all 23, the menu's settings do nothing yet
+- Bluetooth in the menu, evmapy hotkeys
 - **Pocket Native** (https://github.com/whovian64/pocket-native, asked for by the user): 3DS games recompiled to native ARM64 instead of
   emulated. Its README lists the TrimUI Smart Pro as played by testers, on TrimUI's own firmware, "OpenGL ES only, and some games may crash". Aim for its **Vulkan** renderer
   on our driver (our OpenGL is Zink on top of Vulkan, so that saves a layer); OpenGL ES is the fallback. To do: start it from Ports, buttons,

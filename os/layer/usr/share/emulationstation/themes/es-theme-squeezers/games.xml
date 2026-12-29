@@ -1,0 +1,195 @@
+<theme>
+	<formatVersion>7</formatVersion>
+	<view name="basic,detailed,grid,gamecarousel">
+		<image name="logo"><visible>false</visible></image>
+		<text name="logoText">
+			<pos>0.05 0.028</pos>
+			<size>0.6 0.05</size>
+			<text>${system.fullName}</text>
+			<fontPath>${bold}</fontPath>
+			<fontSize>0.042</fontSize>
+			<color>${text}</color>
+			<alignment>left</alignment>
+			<zIndex>45</zIndex>
+		</text>
+	</view>
+	<view name="gamecarousel">
+		<gamecarousel name="gamecarousel">
+			<type>horizontal</type>
+			<pos>0 0.12</pos>
+			<size>1 0.56</size>
+			<color>00000000</color>
+			<logoSize>0.225 0.714</logoSize> <!-- of the row here, not of the screen as in system.xml -->
+			<logoScale>1.2</logoScale>
+			<maxLogoCount>4</maxLogoCount>
+			<minLogoOpacity>0.65</minLogoOpacity>
+			<scaledLogoSpacing>0.4</scaledLogoSpacing>
+			<defaultTransition>instant</defaultTransition>
+			<zIndex>20</zIndex>
+			<itemTemplate>
+				<container name="item">
+				<image name="card">
+					<pos>0 0</pos>
+					<size>1 1</size>
+					<path>{game:folder} ? "${themePath}/art/cards/collection.svg" : firstfile("${themePath}/art/cards/" + {game:system:theme} + ".svg", "${themePath}/art/cards/" + lower({game:system:manufacturer}) + ".svg", "${themePath}/art/cards/default.svg")</path>
+					<roundCorners>0.04</roundCorners>
+					<zIndex>1</zIndex>
+				</image>
+				<text name="name">
+					<pos>0.07 0.07</pos>
+					<size>0.86 0.86</size>
+					<text>{game:nameShort}</text>
+					<fontPath>${bold}</fontPath>
+					<fontSize>0.045</fontSize>
+					<lineSpacing>1.1</lineSpacing>
+					<color>FFFFFF</color>
+					<alignment>center</alignment>
+					<verticalAlignment>center</verticalAlignment>
+					<multiLine>true</multiLine>
+					<visible>!exists({game:thumbnail}) &amp;&amp; !exists({game:image})</visible>
+					<zIndex>2</zIndex>
+				</text>
+				<image name="cover">
+					<pos>0.5 0.5</pos>
+					<origin>0.5 0.5</origin>
+					<minSize>1 1</minSize>
+					<path>firstfile({game:thumbnail}, {game:image})</path>
+					<roundCorners>0.04</roundCorners>
+					<linearSmooth>true</linearSmooth>
+					<visible>{game:system:hardwareType} != "emulator"</visible>
+					<zIndex>3</zIndex>
+				</image>
+				<image name="cover-logo">
+					<pos>0.5 0.5</pos>
+					<origin>0.5 0.5</origin>
+					<maxSize>0.8 0.8</maxSize>
+					<path>firstfile({game:thumbnail}, {game:image})</path>
+					<linearSmooth>true</linearSmooth>
+					<visible>{game:system:hardwareType} == "emulator"</visible>
+					<zIndex>3</zIndex>
+				</image>
+				<image name="frame">
+					<pos>0 0</pos>
+					<size>1 1</size>
+					<path>./art/frame.svg</path>
+					<color>${accent}</color>
+					<opacity>0</opacity>
+					<zIndex>4</zIndex>
+					<storyboard event="activate"><animation property="opacity" from="0" to="1" duration="120"/></storyboard>
+					<storyboard event="deactivate"><animation property="opacity" to="0" duration="80"/></storyboard>
+				</image>
+				</container>
+			</itemTemplate>
+		</gamecarousel>
+	</view>
+	<view name="gamecarousel">
+		<text name="sq-name" extra="true">
+			<pos>0.05 0.725</pos>
+			<size>0.9 0.07</size>
+			<text>{game:name}</text>
+			<fontPath>${bold}</fontPath>
+			<fontSize>0.06</fontSize>
+			<color>${text}</color>
+			<alignment>center</alignment>
+			<singleLineScroll>true</singleLineScroll>
+			<zIndex>30</zIndex>
+		</text>
+		<text name="sq-info" extra="true">
+			<pos>0.05 0.805</pos>
+			<size>0.9 0.05</size>
+			<text>"Played for " + expandseconds({game:gametime})</text>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.036</fontSize>
+			<color>${muted}</color>
+			<alignment>center</alignment>
+			<visible>{game:gametime} != 0</visible>
+			<zIndex>30</zIndex>
+		</text>
+		<text name="sq-info-new" extra="true">
+			<pos>0.05 0.805</pos>
+			<size>0.9 0.05</size>
+			<text>Not played yet</text>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.036</fontSize>
+			<color>${muted}</color>
+			<alignment>center</alignment>
+			<visible>{game:gametime} == 0</visible>
+			<zIndex>30</zIndex>
+		</text>
+	</view>
+	<view name="grid">
+		<imagegrid name="gamegrid">
+			<pos>0.04 0.12</pos>
+			<size>0.92 0.78</size>
+			<margin>0.014 0.022</margin>
+			<padding>0.01 0.02 0.01 0.02</padding>
+			<autoLayout>5 2</autoLayout>
+			<autoLayoutSelectedZoom>1.06</autoLayoutSelectedZoom>
+			<imageSource>thumbnail</imageSource>
+			<scrollbarColor>${accent}</scrollbarColor>
+			<scrollbarSize>0.004</scrollbarSize>
+			<zIndex>20</zIndex>
+		</imagegrid>
+		<gridtile name="default">
+			<padding>6 6</padding>
+			<imageSizeMode>minSize</imageSizeMode>
+			<backgroundColor>2A3644</backgroundColor>
+		</gridtile>
+		<gridtile name="selected">
+			<backgroundColor>${accent}</backgroundColor>
+		</gridtile>
+		<text name="gridtile,gridtile:selected">
+			<size>1 0.2</size>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.03</fontSize>
+			<color>${text}</color>
+			<alignment>center</alignment>
+		</text>
+	</view>
+	<view name="basic,detailed">
+		<textlist name="gamelist">
+			<pos>0.05 0.12</pos>
+			<size>0.44 0.78</size>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.042</fontSize>
+			<lineSpacing>1.7</lineSpacing>
+			<horizontalMargin>0.012</horizontalMargin>
+			<alignment>left</alignment>
+			<primaryColor>${text}</primaryColor>
+			<secondaryColor>${accent}</secondaryColor>
+			<selectedColor>FFFFFF</selectedColor>
+			<selectorColor>${accent}</selectorColor>
+			<scrollbarColor>${accent}</scrollbarColor>
+			<scrollbarSize>0.004</scrollbarSize>
+			<zIndex>20</zIndex>
+		</textlist>
+	</view>
+	<view name="detailed,grid,gamecarousel">
+		<text name="md_lbl_rating,md_lbl_releasedate,md_lbl_developer,md_lbl_publisher,md_lbl_genre,md_lbl_players,md_lbl_lastplayed,md_lbl_playcount,md_lbl_gametime"><visible>false</visible></text>
+		<text name="md_developer,md_publisher,md_genre,md_players,md_lastplayed,md_playcount,md_gametime"><visible>false</visible></text>
+		<datetime name="md_releasedate,md_lastplayed"><visible>false</visible></datetime>
+		<rating name="md_rating"><visible>false</visible></rating>
+	</view>
+	<view name="grid,gamecarousel">
+		<image name="md_image,md_thumbnail,md_marquee"><visible>false</visible></image>
+		<video name="md_video"><visible>false</visible></video>
+		<text name="md_description,md_name"><visible>false</visible></text>
+	</view>
+	<view name="detailed">
+		<image name="md_image">
+			<pos>0.74 0.33</pos>
+			<origin>0.5 0.5</origin>
+			<maxSize>0.42 0.4</maxSize>
+			<roundCorners>0.02</roundCorners>
+			<zIndex>21</zIndex>
+		</image>
+		<text name="md_description">
+			<pos>0.53 0.56</pos>
+			<size>0.42 0.33</size>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.034</fontSize>
+			<color>${muted}</color>
+			<zIndex>21</zIndex>
+		</text>
+	</view>
+</theme>

@@ -1,0 +1,122 @@
+<theme>
+	<formatVersion>7</formatVersion>
+	<view name="system">
+		<text name="systemInfo"><visible>false</visible></text>
+		<image name="sq-background" extra="static">
+			<pos>0 0</pos>
+			<size>1 1</size>
+			<path>./art/white.svg</path>
+			<color>${bgTop}</color>
+			<colorEnd>${bgBottom}</colorEnd>
+			<gradientType>vertical</gradientType>
+			<zIndex>0</zIndex>
+		</image>
+		<text name="sq-title" extra="static">
+			<pos>0.05 0.028</pos>
+			<size>0.5 0.05</size>
+			<text>Squeezers OS</text>
+			<fontPath>${bold}</fontPath>
+			<fontSize>0.042</fontSize>
+			<color>${text}</color>
+			<alignment>left</alignment>
+			<zIndex>45</zIndex>
+		</text>
+		<carousel name="systemcarousel">
+			<type>horizontal</type>
+			<pos>0 0.12</pos>
+			<size>1 0.56</size>
+			<color>00000000</color>
+			<logoSize>0.225 0.4</logoSize>
+			<logoScale>1.2</logoScale>
+			<maxLogoCount>4</maxLogoCount>
+			<minLogoOpacity>0.65</minLogoOpacity>
+			<scaledLogoSpacing>0.4</scaledLogoSpacing>
+			<defaultTransition>instant</defaultTransition>
+			<zIndex>20</zIndex>
+			<itemTemplate>
+				<container name="item">
+				<image name="card">
+					<pos>0 0</pos>
+					<size>1 1</size>
+					<path>{system:collection} ? "${themePath}/art/cards/collection.svg" : firstfile("${themePath}/art/cards/" + {system:theme} + ".svg", "${themePath}/art/cards/" + lower({system:manufacturer}) + ".svg", "${themePath}/art/cards/default.svg")</path>
+					<roundCorners>0.04</roundCorners>
+					<zIndex>1</zIndex>
+				</image>
+				<image name="logo-card">
+					<pos>0.5 0.5</pos>
+					<origin>0.5 0.5</origin>
+					<maxSize>0.8 0.5</maxSize>
+					<path>"${themePath}/art/logos/" + {system:theme} + ".svg"</path>
+					<visible>exists("${themePath}/art/logos/" + {system:theme} + ".svg")</visible>
+					<linearSmooth>true</linearSmooth>
+					<zIndex>2</zIndex>
+				</image>
+				<image name="icon">
+					<pos>0.5 0.36</pos>
+					<origin>0.5 0.5</origin>
+					<maxSize>0.42 0.42</maxSize>
+					<path>{system:collection} ? "${themePath}/art/icons/collection.svg" : firstfile("${themePath}/art/icons/" + {system:hardwareType} + ".svg", "${themePath}/art/icons/console.svg")</path>
+					<visible>!exists("${themePath}/art/logos/" + {system:theme} + ".svg")</visible>
+					<zIndex>2</zIndex>
+				</image>
+				<text name="name">
+					<pos>0.06 0.62</pos>
+					<size>0.88 0.32</size>
+					<text>{system:fullName}</text>
+					<fontPath>${bold}</fontPath>
+					<fontSize>0.04</fontSize>
+					<lineSpacing>1.1</lineSpacing>
+					<color>FFFFFF</color>
+					<alignment>center</alignment>
+					<verticalAlignment>center</verticalAlignment>
+					<multiLine>true</multiLine>
+					<visible>!exists("${themePath}/art/logos/" + {system:theme} + ".svg")</visible>
+					<zIndex>3</zIndex>
+				</text>
+				<image name="frame">
+					<pos>0 0</pos>
+					<size>1 1</size>
+					<path>./art/frame.svg</path>
+					<color>${accent}</color>
+					<opacity>0</opacity>
+					<zIndex>4</zIndex>
+					<storyboard event="activate"><animation property="opacity" from="0" to="1" duration="120"/></storyboard>
+					<storyboard event="deactivate"><animation property="opacity" to="0" duration="80"/></storyboard>
+				</image>
+				</container>
+			</itemTemplate>
+		</carousel>
+		<text name="sq-name" extra="true">
+			<pos>0.05 0.725</pos>
+			<size>0.9 0.07</size>
+			<text>{system:fullName}</text>
+			<fontPath>${bold}</fontPath>
+			<fontSize>0.06</fontSize>
+			<color>${text}</color>
+			<alignment>center</alignment>
+			<zIndex>30</zIndex>
+		</text>
+		<text name="sq-info" extra="true">
+			<pos>0.05 0.805</pos>
+			<size>0.9 0.05</size>
+			<text>{system:total} games</text>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.036</fontSize>
+			<color>${muted}</color>
+			<alignment>center</alignment>
+			<visible>{system:total} != 1</visible>
+			<zIndex>30</zIndex>
+		</text>
+		<text name="sq-info-one" extra="true">
+			<pos>0.05 0.805</pos>
+			<size>0.9 0.05</size>
+			<text>1 game</text>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.036</fontSize>
+			<color>${muted}</color>
+			<alignment>center</alignment>
+			<visible>{system:total} == 1</visible>
+			<zIndex>30</zIndex>
+		</text>
+	</view>
+</theme>

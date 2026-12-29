@@ -1,0 +1,59 @@
+<theme>
+	<formatVersion>7</formatVersion>
+	<view name="system,basic,detailed,grid,gamecarousel">
+		<image name="background">
+			<pos>0 0</pos>
+			<size>1 1</size>
+			<path>./art/white.svg</path>
+			<color>${bgTop}</color>
+			<colorEnd>${bgBottom}</colorEnd>
+			<gradientType>vertical</gradientType>
+			<zIndex>0</zIndex>
+		</image>
+		<rectangle name="footer" extra="true">
+			<pos>0 0.922</pos>
+			<size>1 0.078</size>
+			<color>${bar}</color>
+			<zIndex>40</zIndex>
+		</rectangle>
+		<helpsystem name="help">
+			<pos>0.025 0.945</pos>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.032</fontSize>
+			<textColor>${text}</textColor>
+			<iconColor>${text}</iconColor>
+		</helpsystem>
+	</view>
+	<view name="screen">
+		<controllerActivity name="controllerActivity"><visible>false</visible></controllerActivity>
+		<batteryIndicator name="batteryIndicator"><visible>false</visible></batteryIndicator>
+		<text name="clock"><visible>false</visible></text>
+		<stackpanel name="status" extra="true">
+			<pos>0.675 0.032</pos>
+			<size>0.3 0.042</size>
+			<orientation>horizontal</orientation>
+			<reverse>true</reverse>
+			<separator>14</separator>
+			<zIndex>50</zIndex>
+			<clock name="sq-clock">
+				<fontPath>${bold}</fontPath>
+				<fontSize>0.036</fontSize>
+				<color>${text}</color>
+			</clock>
+			<batteryText name="sq-battery-text">
+				<fontPath>${regular}</fontPath>
+				<fontSize>0.032</fontSize>
+				<color>${text}</color>
+			</batteryText>
+			<batteryIcon name="sq-battery">
+				<maxSize>1 0.85</maxSize>
+				<color>${text}</color>
+			</batteryIcon>
+			<networkIcon name="sq-network">
+				<networkIcon>:/network.svg</networkIcon>
+				<maxSize>1 0.85</maxSize>
+				<color>${text}</color>
+			</networkIcon>
+		</stackpanel>
+	</view>
+</theme>

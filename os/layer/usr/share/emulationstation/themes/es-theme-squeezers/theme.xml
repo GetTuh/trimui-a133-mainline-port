@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Squeezers: the theme of Squeezers OS. A row of cards on a dark background, for 16:9 handhelds. Credits and licences: LICENSE
+     -->
+<theme defaultView="gamecarousel" defaultTransition="instant">
+	<formatVersion>7</formatVersion>
+	<variables>
+		<regular>./fonts/FiraSans-Regular.ttf</regular>
+		<bold>./fonts/FiraSans-SemiBold.ttf</bold>
+		<bgTop>1C2530</bgTop>
+		<bgBottom>0D1117</bgBottom>
+		<bar>080B0F</bar>
+		<text>E6E9EC</text>
+		<muted>8E98A3</muted>
+	</variables>
+	<subset name="accent" displayName="Highlight colour">
+		<include name="blue" displayName="Blue">./colors/blue.xml</include>
+		<include name="orange" displayName="Orange">./colors/orange.xml</include>
+		<include name="green" displayName="Green">./colors/green.xml</include>
+		<include name="pink" displayName="Pink">./colors/pink.xml</include>
+	</subset>
+	<include>./common.xml</include>
+	<include>./system.xml</include>
+	<include>./games.xml</include>
+	<include>./menu.xml</include>
+</theme>

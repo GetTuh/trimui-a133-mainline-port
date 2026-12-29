@@ -1,0 +1,48 @@
+<theme>
+	<formatVersion>7</formatVersion>
+	<view name="menu">
+		<menuBackground name="menubg">
+			<color>151C24</color>
+			<centerColor>151C24</centerColor>
+			<scrollbarColor>${accent}</scrollbarColor>
+			<scrollbarSize>0.004</scrollbarSize>
+		</menuBackground>
+		<menuText name="menutitle">
+			<fontPath>${bold}</fontPath>
+			<fontSize>0.055</fontSize>
+			<color>${text}</color>
+		</menuText>
+		<menuText name="menufooter">
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.03</fontSize>
+			<color>${muted}</color>
+		</menuText>
+		<menuText name="menutext">
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.042</fontSize>
+			<color>${text}</color>
+			<separatorColor>FFFFFF10</separatorColor>
+			<selectedColor>FFFFFF</selectedColor>
+			<selectorColor>${accent}</selectorColor>
+		</menuText>
+		<menuTextSmall name="menutextsmall">
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.034</fontSize>
+			<color>${muted}</color>
+		</menuTextSmall>
+		<menuGroup name="menugroup">
+			<fontPath>${bold}</fontPath>
+			<fontSize>0.032</fontSize>
+			<color>${accent}</color>
+			<backgroundColor>00000000</backgroundColor>
+			<separatorColor>FFFFFF10</separatorColor>
+		</menuGroup>
+		<helpsystem name="help">
+			<pos>0.025 0.945</pos>
+			<fontPath>${regular}</fontPath>
+			<fontSize>0.032</fontSize>
+			<textColor>${text}</textColor>
+			<iconColor>${text}</iconColor>
+		</helpsystem>
+	</view>
+</theme>

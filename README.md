@@ -24,7 +24,8 @@ All of it, with numbers: [`HIGHLIGHTS.md`](HIGHLIGHTS.md)
 | Started, hardly tested | SNES, PS1, N64, Doom |
 | Included, not tested with a game | Game Boy, Master System, Game Gear, 32X, arcade, Dreamcast (needs its BIOS) |
 | Console | Buttons, both sticks, sound, headphones, vibration, volume and brightness keys, Wi-Fi, battery level, sleep |
-| Not yet | Deep sleep: the console sleeps, but uses more battery than it should. Idle sleep, RGB light settings and Bluetooth in the menu |
+| Not yet | Deep sleep: the console sleeps, but uses more battery than it should. Idle sleep and Bluetooth in the menu |
+| Broken for now | The RGB lights around the sticks: they can't be set in the menu |
 
 Known problems and what is planned: [`docs/alpha-checklist.md`](docs/alpha-checklist.md)
 
