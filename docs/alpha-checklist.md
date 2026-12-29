@@ -153,6 +153,10 @@ The biggest and riskiest item, so it gets its own milestone.
   a game, waiting for its sound thread (2026-12-29). Nothing in the system does this; to mute, use volume 0, or switch off only `Speaker`
 - To check: do video previews play in the power saver mode "enhanced"?
 - Seen twice in about 70 starts, before the next fix: a start through the web interface took over 12 s. Not reproduced since, the cause isn't proven
+- Fixed 2026-12-29: **the console could freeze while starting** (seen once in about 90 boots, text on the screen, only holding the power button
+  helped). The serial port of a gamepad half stayed in its speed setting mode, and its interrupt kept a core busy forever (Linux 0119). Restarting the
+  ports in a loop froze within 1 to 65 rounds before, 0 times in 200 now. If a start ever hangs for another reason, the watchdog now restarts
+  the console after 30 to 50 s (Linux 0120 and `extlinux.conf`; tried once)
 - Fixed 2026-12-29: two start requests in a row through the web interface: the second game started by itself later, and every request after that
   started the game before it (starting with the buttons wasn't affected). The menu also no longer goes to sleep in the middle of an animation
 - Fixed 2026-12-29: in PPSSPP every combination with Menu (brightness, save state) opened the pause menu as well
@@ -265,6 +269,19 @@ compiled shaders are kept (Mesa 0043), the hotkey helper is only started if it h
 systems waits until the game runs (1.3 s), launch animation 0.25 instead of 0.75 s, shorter music fade, BIOS check as a compiled module (0.15 s),
 evdev without asyncio (configgen 0010, 0.17 s). Left: 0.7 s loading Python modules, 0.4 s closing the menu's sound (its buffer), 0.6 s RetroArch's menu.
 Shaders also no longer compile while playing: PPSSPP used to stop for up to 0.47 s, now 0.012 s at most, from the second start on.
+
+**Boot to the menu is faster** (2026-12-29, seconds after the kernel starts, the time before that isn't measured):
+
+| | before | now |
+|---|---|---|
+| Kernel done | 2.2 s | **0.9 s** |
+| Menu program starts | 8.0 s | **5.3 s** |
+| Menu ready | 10.4-11.2 s | **7.7 s** (one boot of 6 took 8.4 s) |
+
+What it took: kernel messages below "error" no longer go to the slow serial port (`loglevel=4`; set 7 in `extlinux.conf` to debug), sound and buttons
+start while the compositor does (0.4 s), and its libraries are read ahead on two other cores (`tsp-readahead.list`, 1 s). Keeping the font index
+on the card gave only 0.1 s, not done. Left: 0.9 s in the first scripts (Wi-Fi firmware, USB, Bluetooth), 2.4 s EmulationStation. For comparison,
+[ZyperOS](https://github.com/tarikbc/ZyperOS) names about 2 s to its home screen (own small launcher, no other services first).
 
 **Function tracing off in the kernel** (2026-12-29, GCC, nothing else changed, one core, median):
 

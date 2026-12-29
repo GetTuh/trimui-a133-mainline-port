@@ -7,5 +7,7 @@ set --; while IFS= read -r a; do set -- "$@" "$a"; done < "$XDG_RUNTIME_DIR/tsp-
 /opt/tsp/bin/swaymsg -r -m -t subscribe '["window"]' | while IFS= read -r e; do
 	case "$e" in *'"change": "close"'*|*'"change":"close"'*) sleep 0.3; /opt/tsp/bin/swaymsg -q fullscreen enable ;; esac
 done &
+# Sound and buttons, started at the same time (knulli-es.sh); not forever, if one of them hangs
+i=0; while [ ! -e /var/run/tsp-services ] && [ $i -lt 200 ]; do sleep 0.05; i=$((i + 1)); done
 "$@"
 /opt/tsp/bin/swaymsg exit

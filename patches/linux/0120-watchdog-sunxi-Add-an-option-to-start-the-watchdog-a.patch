@@ -1,0 +1,56 @@
+From 30037640174f411bc877850b7d68dfb218c5c662 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 12:20:52 +0000
+Subject: [PATCH 120/120] watchdog: sunxi: Add an option to start the watchdog
+ at probe
+
+If the kernel hangs before user space opens the watchdog, the system stays
+dead until the user holds the power button. With sunxi_wdt.early_enable=1
+the watchdog runs from its probe on; together with watchdog.open_timeout,
+a hang during boot restarts the system. Off by default.
+
+Assisted-by: Claude Opus 5.6
+---
+ drivers/watchdog/sunxi_wdt.c | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/watchdog/sunxi_wdt.c b/drivers/watchdog/sunxi_wdt.c
+index d26f21f41..1559f87d5 100644
+--- a/drivers/watchdog/sunxi_wdt.c
++++ b/drivers/watchdog/sunxi_wdt.c
+@@ -34,6 +34,7 @@
+ #define DRV_VERSION		"1.0"
+ 
+ static bool nowayout = WATCHDOG_NOWAYOUT;
++static bool early_enable;
+ static unsigned int timeout;
+ 
+ /*
+@@ -321,7 +322,13 @@ static int sunxi_wdt_probe(struct platform_device *pdev)
+ 	watchdog_set_drvdata(&sunxi_wdt->wdt_dev, sunxi_wdt);
+ 	platform_set_drvdata(pdev, sunxi_wdt);
+ 
+-	if (sunxi_wdt_is_running(&sunxi_wdt->wdt_dev)) {
++	if (early_enable) {
++		err = sunxi_wdt_start(&sunxi_wdt->wdt_dev);
++		if (err)
++			return err;
++
++		set_bit(WDOG_HW_RUNNING, &sunxi_wdt->wdt_dev.status);
++	} else if (sunxi_wdt_is_running(&sunxi_wdt->wdt_dev)) {
+ 		running_timeout = sunxi_wdt_get_timeout(&sunxi_wdt->wdt_dev);
+ 		if (running_timeout)
+ 			sunxi_wdt->wdt_dev.timeout = running_timeout;
+@@ -394,6 +401,9 @@ static struct platform_driver sunxi_wdt_driver = {
+ 
+ module_platform_driver(sunxi_wdt_driver);
+ 
++module_param(early_enable, bool, 0);
++MODULE_PARM_DESC(early_enable, "Start the watchdog when it is probed (default=0)");
++
+ module_param(timeout, uint, 0);
+ MODULE_PARM_DESC(timeout, "Watchdog heartbeat in seconds");
+ 
+-- 
+2.53.0
+
