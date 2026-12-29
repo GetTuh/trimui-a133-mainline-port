@@ -90,10 +90,12 @@ The biggest and riskiest item, so it gets its own milestone.
 
 - [x] The menu stops drawing when nothing moves: by far the biggest one (idle GPU jobs 339 -> 0)
 - [x] Fewer I2C transfers per CPU clock change (register cache for the voltage regulator; I2C interrupts down 84%)
-- [ ] Menu and light games don't need 2 GHz: find a CPU limit that costs no frames. "Sparta", first fight, one run each of 75 s
-  (2026-12-29): 2000 MHz 41.5 fps at 83 C, 1608: 40.9 at 80 C, 1320: 37.5 at 76 C, 1080: 36.0 at 71 C; 2000 again on the warm console:
-  37.0 fps at 87 C, the thermal limit had it at 1574 MHz. The user's fan was found to be off
-  that night, since when isn't known, so repeat it with the fan known to be off. Longer runs decide
+- [x] CPU limits per game (2026-12-29). "Sparta", title scene, over 6 minutes per run, **fan on**: 1608 MHz 42.5 fps at 79-81 C, 2000 MHz
+  42.6 fps at 83-86 C, 1608 MHz again 42.6 fps at 79-80 C. So its launcher now sets 1608 MHz. PPSSPP needs 2000 MHz: at 1608 the saved scene
+  makes 16% fewer GPU jobs per second (1410 instead of 1622-1750), so there is no limit for everything
+- [x] The menu's "power saver" mode did nothing (it needs a governor our kernel doesn't have). Now a limit of 1200 MHz
+  (`knulli-power-mode`), can be chosen per system and game. On the console, not in a card file yet
+- [ ] Which light systems could have "power saver" as the default? Measure dropped frames first
 - [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C with the fan off). Fixed in 0118
   (installed 2026-12-29), to be tested without a fan
 - [ ] Backlight: a lower default
@@ -128,6 +130,8 @@ The biggest and riskiest item, so it gets its own milestone.
 - N64 games built with the new libdragon toolkit stay black
 - The battery percentage hasn't been checked over a full discharge
 - The image may be given away but not sold: some emulators and themes are non-commercial (`docs/licences.md`)
+- If the speaker **and** the headphone output are switched off in the mixer, the sound converter stops, and the menu hangs at the next start of
+  a game, waiting for its sound thread (2026-12-29). Nothing in the system does this; to mute, use volume 0, or switch off only `Speaker`
 - To check: do video previews play in the power saver mode "enhanced"?
 - Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
 

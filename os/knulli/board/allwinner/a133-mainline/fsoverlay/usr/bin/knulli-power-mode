@@ -1,0 +1,19 @@
+#!/bin/sh
+# knulli-power-mode <ac|battery|default|highperformance|balanced|powersaver>: replaces Knulli's script of the same name, same settings and calls.
+# Knulli's power saver needs the governor "powersave", which our kernel doesn't have, and which would stay at 408 MHz. Here it is a limit of
+# 1200 MHz. Called at the start and the end of every game, so a limit set by a game's own start script ends with the game.
+P=/sys/devices/system/cpu/cpufreq/policy0
+[ -e $P/scaling_governor ] || exit 0
+get() { /usr/bin/knulli-settings-get-master "$1"; }
+m=${1:-}
+case $m in
+	ac) m=$(cat /var/tmp/power_mode 2>/dev/null); m=${m:-$(get global.powermode)};;
+	battery) m=$(get global.batterymode);;
+	default|highperformance|balanced|powersaver) ;;
+	*) echo "Usage: $0 [ac|battery|default|highperformance|balanced|powersaver]"; exit 1;;
+esac
+g=schedutil; f=$(cat $P/cpuinfo_max_freq)
+case $m in highperformance) g=performance;; powersaver) f=1200000;; esac
+[ "$(cat $P/scaling_governor)" = $g ] || echo $g > $P/scaling_governor
+echo "$f" > $P/scaling_max_freq
+exit 0

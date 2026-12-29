@@ -10,4 +10,7 @@ export SPARTA_RENDER_THREAD=1 SPARTA_CATCH_UP=1 SPARTA_SUBMIT_THREAD=1 SPARTA_PA
 [ -e data/settings.ini ] && for s in video.internal_scale=1 video.half_rate=0 video.frame_skip=0; do
 	grep -q "^${s%%=*}=" data/settings.ini || echo "$s" >> data/settings.ini
 done
+# As fast as with 2000 MHz in sessions of 6 minutes, but 5 C cooler. knulli-power-mode ends it when the game ends. A lower limit and "high performance" stay.
+p=/sys/devices/system/cpu/cpufreq/policy0
+[ "$(cat $p/scaling_governor)" = performance ] || [ "$(cat $p/scaling_max_freq)" -le 1608000 ] || echo 1608000 > $p/scaling_max_freq
 exec ./Sparta.new --play > $G/play.log 2>&1
