@@ -1,0 +1,11 @@
+#!/bin/sh
+# tsp-preload: reads what every game start needs into memory (about 90 MB of file cache, given up again when memory is needed), so that the
+# first start after switching on is as fast as later ones. Started once in the background when the menu is up.
+cd / || exit 1
+python3 -c 'import knulli_systems, configgen.emulatorlauncher
+from configgen.generators.libretro.libretroGenerator import LibretroGenerator
+from configgen.generators.ppsspp.ppssppGenerator import PPSSPPGenerator'
+retroarch --version
+LD_TRACE_LOADED_OBJECTS=1 PPSSPP
+cat /usr/bin/retroarch /usr/bin/PPSSPP /usr/share/libretro/assets/ozone/*.ttf /usr/share/emulationstation/es_systems.cfg \
+	/usr/share/sdl-jstest/gamecontrollerdb.txt /usr/lib/libvulkan_powervr_mesa.so

@@ -1,0 +1,28 @@
+Two start requests in a row (web interface): the second game started by itself later, and every request after that started the game before it
+
+--- a/es-app/src/main.cpp
++++ b/es-app/src/main.cpp
+@@ -707,7 +707,9 @@
+ 		bool ps_standby =
+ 			!screenSaverWait &&
+ 			PowerSaver::getState() &&
+-			(int)SDL_GetTicks() - ps_time > PowerSaver::getMode();
++			(int)SDL_GetTicks() - ps_time > PowerSaver::getMode() &&
++			// a start or the way back from a game would stand still halfway
++			!(window.peekGui() == ViewController::get() && (ViewController::get()->isAnimationPlaying(0) || ViewController::get()->isAnimationPlaying(3)));
+ 
+ 		int eventResult;
+ 
+--- a/es-app/src/views/ViewController.cpp
++++ b/es-app/src/views/ViewController.cpp
+@@ -571,6 +571,10 @@
+ 
+ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f center, bool allowCheckLaunchOptions)
+ {
++	// Another game is already starting. This one would wait and start by itself later
++	if (GuiComponent::isLaunchTransitionRunning && isAnimationPlaying(0))
++		return;
++
+ 	if (allowCheckLaunchOptions && !checkLaunchOptions(game, options, center))
+ 		return;
+ 

@@ -24,7 +24,13 @@ network() {	# Wi-Fi as set in the menu, and name servers for the menu's system
 	i=0; while [ ! -e $R/tmp/emulationstation.ready ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
 	sh /etc/tsp-wifi.sh boot; [ ! -s /etc/resolv.conf ] || cp /etc/resolv.conf $R/tmp/resolv.conf
 }
+preload() {	# What the first game start needs, read ahead while the user looks at the menu
+	i=0; while [ ! -e $R/tmp/emulationstation.ready ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
+	[ -x $R/usr/bin/tsp-preload ] || return	# the system is mounted only now
+	sleep 2; nice -n 19 chroot $R /usr/bin/tsp-preload > /dev/null 2>&1; echo "preload: $?, $(cut -d' ' -f1 /proc/uptime) s after power-on"
+}
 network &
+preload &
 sh /etc/tsp-battery.sh > /tmp/battery.log 2>&1 &
 while [ $quick -lt 3 ]; do
 	while [ -e /tmp/es-hold ]; do sleep 2; done	# for tests: another program has the screen

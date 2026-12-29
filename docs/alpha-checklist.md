@@ -144,6 +144,9 @@ The biggest and riskiest item, so it gets its own milestone.
 - If the speaker **and** the headphone output are switched off in the mixer, the sound converter stops, and the menu hangs at the next start of
   a game, waiting for its sound thread (2026-12-29). Nothing in the system does this; to mute, use volume 0, or switch off only `Speaker`
 - To check: do video previews play in the power saver mode "enhanced"?
+- Seen twice in about 70 starts, before the next fix: a start through the web interface took over 12 s. Not reproduced since, the cause isn't proven
+- Fixed 2026-12-29: two start requests in a row through the web interface: the second game started by itself later, and every request after that
+  started the game before it (starting with the buttons wasn't affected). The menu also no longer goes to sleep in the middle of an animation
 - Fixed 2026-12-29: in PPSSPP every combination with Menu (brightness, save state) opened the pause menu as well
 - Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
 
@@ -242,8 +245,13 @@ of each game buffer (wlroots patch 0002) instead of setting it up again for ever
 |---|---|---|
 | NES | 9.5-9.8 s | **5.5 s** |
 | GBA | not measured | 5.5 s |
-| Mega Drive, PPSSPP, "Sparta" | not measured | about 0.6 s less than 6.8, 7.2 and 10.2 s (not repeated with the last step) |
+| PPSSPP | not measured | 6.3 s |
+| Mega Drive, "Sparta" | not measured | 6.2 and 9.7 s |
+| First start after power-on, NES | 7.6 s | **6.2 s** |
+| First start after power-on, PPSSPP | 7.7 s | **6.5 s** |
 
+The first start after power-on is faster since `tsp-preload` reads the needed files into memory once the menu is up (done 6 s after that, lowest
+priority; the memory is given back when something needs it). "Before" in these two rows is the same system without it.
 1 s of that is counting the 60 frames. From the second start on; the very first start of an emulator compiles its shaders (NES 7.4 s). What it took:
 compiled shaders are kept (Mesa 0043), the hotkey helper is only started if it has something to do (configgen 0008, 1 s), the CPU limit for light
 systems waits until the game runs (1.3 s), launch animation 0.25 instead of 0.75 s, shorter music fade, BIOS check as a compiled module (0.15 s),
