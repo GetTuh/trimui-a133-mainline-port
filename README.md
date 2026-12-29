@@ -70,7 +70,7 @@ addresses, serial numbers and the names of your games are masked. It is plain te
 | [`docs/hardware.md`](docs/hardware.md) | What of the hardware works with mainline Linux, development tools |
 | [`docs/gpu-driver-progress.md`](docs/gpu-driver-progress.md) | The graphics driver: what was tried, measured and left to do |
 | [`docs/os-knulli.md`](docs/os-knulli.md) | How the games system is put together |
-| `patches/` | Our changes to Linux (120), U-Boot (3), Trusted Firmware (1) and Mesa (43) |
+| `patches/` | Our changes to Linux (120), U-Boot (3), Trusted Firmware (1) and Mesa (43; the graphics driver also has [its own repository](https://github.com/Trimui-Squeezers/mesa-powervr)) |
 | `os/` | The games system: build scripts, Buildroot board (`knulli/`), our files in it (`layer/`) |
 | `rootfs/`, `image/` | The small base system that starts it, and the card's layout |
 | `tools/`, `tests/` | Development tools and tests |
