@@ -72,6 +72,9 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 - [x] Newest image `a133-m4` (Mesa 0042, Linux 0118, power modes, bug report, licences), fresh writable layer, 2026-12-29: NES, Mega Drive, GBA, PSP
   and "Sparta" start, right picture, sound output running, back to the menu. Card file made from it, not started from a real card yet
 
+- [x] Newest image `a133-m5` (Mesa 0043, compositor and menu patches, faster starts), fresh writable layer, 2026-12-29: the same five start with the
+  right picture and sound output running, and return to the menu; Menu + Start ends a NES game. Card file made from it, not started from a real card yet
+
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
 
 ## M4: Real sleep
@@ -98,7 +101,9 @@ The biggest and riskiest item, so it gets its own milestone.
   makes 16% fewer GPU jobs per second (1410 instead of 1622-1750), so there is no limit for everything
 - [x] The menu's "power saver" mode did nothing (it needs a governor our kernel doesn't have). Now a limit of 1200 MHz
   (`knulli-power-mode`), can be chosen per system and game. In the image since `a133-m4`
-- [ ] "Power saver" as the default for light systems? NES, SNES, GBA, Mega Drive and Doom (one free game each, 2026-12-29) keep 58-60 frames/s
+- [x] "Power saver" is the default for light systems (2026-12-29): NES, Game Boy (Color), Master System, Game Gear, SG-1000, Mega Drive, Doom, from
+  12 s after the start on. A mode chosen in the menu is kept. The CPU stays 4.5 C cooler (57.7 -> 53.2 C after 3 minutes, fan on, SNES test
+  game). SNES, GBA, 32X, Mega CD and arcade keep 2000 MHz because of their heaviest games. NES, SNES, GBA, Mega Drive and Doom (one free game each, 2026-12-29) keep 58-60 frames/s
   at 2000, 1200 and even 816 MHz (`os/light-games-cap.sh`). At 816 MHz Doom's busiest thread needs 51% of a core. Without a limit the CPU averages
   1100-1900 MHz. (Repeated: in the first run a scripted button press had started another game, so the results were listed under the wrong names.) Still to do: what it saves (only on battery), and heavier games (SNES with extra chips)
 - [ ] Thermal limits: adding 2 GHz (0107) had moved them up by three speeds by accident, found 2026-12-29 (87-90 C with the fan off). Fixed in 0118
@@ -224,6 +229,20 @@ RetroArch draws simple games with Vulkan (31-34% instead of 54-63%).
 
 "Sparta" got 40.4 / 40.3 fps from showing frames directly and the kernel without tracing, the rest from the compositor keeping the framebuffer
 of each game buffer (wlroots patch 0002) instead of setting it up again for every frame.
+
+**Games start faster** (2026-12-29, from the menu until 60 frames were shown):
+
+| | before | now |
+|---|---|---|
+| NES | 9.5-9.8 s | **6.0 s** (first start ever 7.9 s) |
+| Mega Drive | not measured | 7.0 s |
+| GBA | not measured | 6.7 s |
+| PPSSPP | not measured | 7.0 s |
+| "Sparta" | not measured | 10.3 s |
+
+Compiled shaders are kept (Mesa 0043), the hotkey helper is only started if it has something to do (configgen patch 0008, 1 s), and the CPU limit
+for light systems waits until the game runs (1.3 s). What is left for NES: 1.7 s menu transition, 1-1.3 s loading Python, 0.6 s RetroArch's own menu.
+Shaders also no longer compile while playing: PPSSPP used to stop for up to 0.47 s, now 0.012 s at most, from the second start on.
 
 **Function tracing off in the kernel** (2026-12-29, GCC, nothing else changed, one core, median):
 

@@ -1,0 +1,14 @@
+configgen: Start evmapy only if it has a device to map. Without one (RetroArch has its own hotkeys) it does nothing, but every game start
+waited 1 s for it.
+
+--- a/package/system/knulli-configgen/configgen/configgen/utils/evmapy.py
++++ b/package/system/knulli-configgen/configgen/configgen/utils/evmapy.py
+@@ -36,7 +36,7 @@
+     guns: GunMapping
+ 
+     def __enter__(self) -> None:
+-        if self.__prepare():
++        if self.__prepare() and any(name.endswith(".json") for name in os.listdir("/var/run/evmapy")):
+             self.__started = True
+             subprocess.call(["batocera-evmapy", "start"])
+ 

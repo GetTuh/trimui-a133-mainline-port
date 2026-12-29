@@ -1,0 +1,48 @@
+configgen: Limit the CPU to the power saver by default for systems that never need more, once the game has started (the start itself is
+1.3 s faster at full speed). A power mode chosen in the menu is kept.
+
+--- a/package/system/knulli-configgen/scripts/powermode_launch_hooks.sh
++++ b/package/system/knulli-configgen/scripts/powermode_launch_hooks.sh
+@@ -5,6 +5,9 @@
+     exit 0
+ fi
+ 
++# Holds the id of the start that still has to limit the CPU
++DELAYED=/var/run/tsp-power-delayed
++
+ is_power_connected() {
+     # Detect battery directory
+     BATTERY_DIR=$(ls -d /sys/class/power_supply/*{BAT,bat}* 2>/dev/null | head -1)
+@@ -27,6 +30,8 @@
+ }
+ 
+ handle_game_stop() {
++    rm -f "${DELAYED}"
++
+     # Check if power connected
+     if is_power_connected; then
+         POWER_MODE="$(/usr/bin/knulli-settings-get-master global.powermode)"
+@@ -66,6 +71,23 @@
+         fi
+     fi
+ 
++    # Nothing chosen: these systems run at full speed with the power saver, too (at most 1200 MHz), and the CPU stays 4-5 C cooler.
++    # Not in the list because of their most demanding games: SNES, GBA, 32X, Mega CD, arcade
++    rm -f "${DELAYED}"
++    if [ -z "${POWER_MODE}" ]; then
++        case "${SYSTEM_NAME}" in
++            nes|fds|gb|gbc|gb2players|gbc2players|mastersystem|gamegear|sg1000|megadrive|prboom)
++                echo $$ > "${DELAYED}"
++                (
++                    sleep 12
++                    # Not if the game has ended or another one was started. A start that gets killed never calls gameStop
++                    [ "$(cat "${DELAYED}" 2>/dev/null)" = $$ ] && pgrep -f /usr/bin/emulatorlauncher > /dev/null &&
++                        /usr/bin/knulli-power-mode powersaver
++                ) > /dev/null 2>&1 < /dev/null &
++                ;;
++        esac
++    fi
++
+     # Apply power mode or fall back to default
+     /usr/bin/knulli-power-mode "${POWER_MODE:-default}"
+ }
