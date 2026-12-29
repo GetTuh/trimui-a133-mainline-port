@@ -160,16 +160,18 @@ Not before the alpha is out.
 - Kernel, each one kept only if it measures better:
   - thin LTO (2026-12-28: mixed, pipe +12%, syscalls -9%, fight 43.2 vs 42.4 fps from one run each)
   - `-mcpu=cortex-a53`
-  - multi-generational LRU
-  - unneeded tracing off
-  - CPU idle states
+  - multi-generational LRU (the kernel was built with it once, but never measured with it on)
+  - [x] function tracing off (2026-12-29): kept, see "Gains so far"
+  - CPU idle states: no driver is active, they need support in Trusted Firmware first
   - BORE: its patch is reported not to build on 7.3, so try it with the upgrade to 7.4
 - [x] zram as swap, 512 MB, lz4 (was already done when this list was made)
 - GPU clock and voltage scaling (fixed at 702 MHz)
 - **Our own quick menu in games** (asked for by the user, 2026-12-28): a single press of Menu opens it over the game, with save and load state,
   options, cheats, and "Advanced", which opens RetroArch's own menu. Menu + another button must keep working (volume, brightness, quit).
   To find out: programs that aren't RetroArch (PPSSPP, ports) need their own way to save, load and pause
-- PPSSPP shown directly; "show FPS" for PPSSPP
+- [x] PPSSPP shown directly (2026-12-29, all programs)
+- "show FPS" for PPSSPP
+- The menu's web interface starts a game once for every system it is listed in: Doom (`prboom` and `ports`) starts twice. From the menu itself: once
 - RGB lights, Bluetooth in the menu, evmapy hotkeys
 - **Pocket Native** (https://github.com/whovian64/pocket-native, asked for by the user): 3DS games recompiled to native ARM64 instead of
   emulated. Its README lists the TrimUI Smart Pro as played by testers, on TrimUI's own firmware, "OpenGL ES only, and some games may crash". Aim for its **Vulkan** renderer
@@ -207,6 +209,19 @@ So an idle menu now costs next to nothing beyond the screen and the rest of the 
 **zram** (512 MB, lz4, set up in `os/tsp-autostart.sh`): with 593 MB available, 723 MB of extra files in memory fitted, nothing was
 killed and the menu kept running. The swap held 320 MB in 193 MB of memory (library code; games' data may compress differently).
 
+**Less GPU work** (2026-12-29, details in `docs/gpu-driver-progress.md`): no copy of each frame by the compositor (14-16% of the GPU, in everything), and
+RetroArch draws simple games with Vulkan (31-34% instead of 54-63%).
+
+**Function tracing off in the kernel** (2026-12-29, GCC, nothing else changed, one core, median):
+
+| | with | without |
+|---|---|---|
+| pipe between two processes | 9.45 us | **7.90 us** |
+| system call | 0.306 us | 0.300 us |
+| fork | 18.8 ms | 18.6 ms |
+
+So most of what the LTO kernel below gained was probably this. Kernel live patching needs it and is gone, too; nothing here uses that.
+
 ### Thin LTO kernel: no clear gain, not used
 
 LTO is about the whole kernel, not about one program. Compared: GCC as before, and clang 19 with thin LTO, `-mcpu=cortex-a53`,
@@ -220,4 +235,4 @@ multi-generational LRU and function tracing off, all at once. Same patches in bo
 | `perf bench sched messaging`, half length | 2.88 s | 2.88 s | same |
 | "Sparta", first fight, one run each | 42.4 fps | 43.2 fps | within what runs may differ |
 
-Starts, Wi-Fi and the menu work with it. Since several things changed at once, tracing off and the LRU are still worth a test with GCC.
+Starts, Wi-Fi and the menu work with it. Since several things changed at once, tracing off was tested alone with GCC (above).

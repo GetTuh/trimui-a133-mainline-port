@@ -1,0 +1,28 @@
+configgen: Draw games with Vulkan in RetroArch if the core draws with the CPU and the selected shader exists for Vulkan.
+OpenGL chosen for a game or system (gfxbackend=opengl) is kept.
+
+--- a/package/system/knulli-configgen/configgen/configgen/generators/libretro/libretroGenerator.py
++++ b/package/system/knulli-configgen/configgen/configgen/generators/libretro/libretroGenerator.py
+@@ -83,6 +83,12 @@
+                 gameShader = renderConfig['shader-' + str(altDecoration)]
+             else:
+                 gameShader = renderConfig['shader']
++        # Vulkan needs much less GPU time on the A133P than OpenGL: use it if nothing speaks against it.
++        # "gl" comes from the board's defaults, a chosen OpenGL is "opengl"
++        if system.config.get('gfxbackend', 'gl') == 'gl' and gfxBackend == 'gl' and system.config['core'] in SOFTWARE_CORES:
++            shader = gameShader if 'shader' in renderConfig else None
++            if shader is None or any((path / f"{shader}.slangp").exists() for path in (USER_SHADERS, BATOCERA_SHADERS)):
++                gfxBackend = 'vulkan'
+         if 'shader' in renderConfig and gameShader != None:
+             if (gfxBackend == 'glcore' or gfxBackend == 'vulkan') or (system.config['core'] in libretroConfig.coreForceSlangShaders):
+                 shaderFilename = f"{gameShader}.slangp"
+@@ -412,6 +418,9 @@
+ 
+         return Command.Command(array=commandArray, env=commandEnv)
+ 
++# Cores that draw with the CPU: RetroArch only shows their picture, with any graphics API
++SOFTWARE_CORES = { 'fbneo', 'fceumm', 'gambatte', 'genesisplusgx', 'gpsp', 'mgba', 'pcsx_rearmed', 'picodrive', 'prboom', 'snes9x' }
++
+ def getGFXBackend(system: Emulator) -> str:
+         # Start with the selected option
+         # Pick glcore or gl based on drivers if not selected

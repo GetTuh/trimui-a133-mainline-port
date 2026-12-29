@@ -304,6 +304,47 @@ are negligible, so the driver isn't the limit there.
 
 Two copies of a comparison that write to the same files give false differences: `kcmp.sh` has its own folder per run.
 
+### The compositor's copy again: our own image (wlroots patch, 2026-12-29)
+
+Our own image has sway 1.10 with wlroots 0.18.2 instead of the ready-made system's sway 1.9, and there **every program's frames were still copied**,
+about 170 jobs/s and 14-16% of the GPU in the menu and in all games. For a rotated buffer, wlroots compared the source box, which is in buffer coordinates (720x1280), with
+the size after rotation (1280x720), and so never showed it directly. Fix: `os/knulli/board/allwinner/a133-mainline/patches/wlroots/0001`.
+
+- GPU time of the compositor: menu, moving 16.6% -> 0; NES and PPSSPP: it isn't in the list of GPU users any more.
+- What the display reads is the same picture as with the copy, in the same orientation (`tools/gpu/dumpfb.c`: 0.0% of the pixels differ in a game).
+- "Sparta", first fight, CPU at most 1608 MHz, average of 55 s: 38.2, 38.6 -> **40.4, 40.3 fps**, together with the kernel without function tracing
+  (`docs/alpha-checklist.md`). The runs before were made earlier the same day, not in turns.
+
+### RetroArch: Vulkan instead of OpenGL (2026-12-29)
+
+Simple games used more than half of the GPU, only to scale the picture and draw the frame around it. With RetroArch's own Vulkan
+driver instead of OpenGL (Zink), same game, same shader ("sharp-bilinear-simple", the default), all at 58-59 frames/s:
+
+| GPU busy | OpenGL | Vulkan |
+|---|---|---|
+| NES (2048) | 54% | **31%** |
+| SNES (Classic Kong) | 55% | **32%** |
+| GBA (SpaceTwins) | 63% | **34%** |
+| Mega Drive (Old Towers) | 55% | **33%** |
+| Doom | 57% | **33%** |
+| CPU, NES, of one core | 54% | 43% |
+
+- The picture is the same within 1/255 (22343 of 921600 pixels differ by 1).
+- The menu only found this shader for OpenGL and RetroArch then silently drew without one (21% GPU, edges look different): **check that both sides
+  load a shader before comparing**. `usr/share/knulli/shaders/interpolation/sharp-bilinear-simple.slangp` adds it. Without `scale_type0 = viewport`:
+  that line costs an extra pass (41% instead of 31%).
+- Default now for cores that draw with the CPU, if the selected shader exists for Vulkan (`os/knulli/patches/0005`). Otherwise OpenGL as before, tested
+  with "sharp-shimmerless". Not changed: Flycast and mupen64plus-next, which draw with OpenGL themselves. OpenGL can be forced with
+  `<system>.gfxbackend=opengl` in `knulli.conf`.
+- Checked: 5 systems, picture, buttons, RetroArch's menu (Menu + B), quitting (Menu + Start), ten starts and ends in a row (no GPU errors, no memory lost).
+- Less GPU time doesn't make these games faster, they already run at full speed. It should save battery: not measured.
+
+### Looked at without a gain (2026-12-29)
+
+- PPSSPP's emulation thread: 65% recompiled game code, 24.5% PPSSPP spread over many small functions (the largest 3.2%), 8.7% libc, 1% kernel.
+  Better compiler options could give 2-3% at most. The memory clock is the same as stock's (792 MHz).
+- Transparent huge pages "always" or "madvise", PPSSPP at 1608 MHz: 1338, 1309 or 1368, 1294 jobs/s. No difference, stays "always".
+
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
 - **vkmark's fps are too high for stock.** The stock driver lets about 180 frames queue up, and vkmark counts frames when

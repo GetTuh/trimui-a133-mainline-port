@@ -1,0 +1,27 @@
+From: trimui-a133 fork <noreply@example.invalid>
+Subject: [PATCH] scene: Fix direct scan-out of rotated buffers
+
+The source box is in buffer coordinates, the box it is compared with was
+in the coordinates after the transform. For buffers turned by 90 or 270
+degrees they differed, so these were never shown directly.
+
+Assisted-by: Claude Opus 5.6
+
+--- a/types/scene/wlr_scene.c
++++ b/types/scene/wlr_scene.c
+@@ -1642,12 +1642,10 @@
+ 		return false;
+ 	}
+ 
+-	int default_width = buffer->buffer->width;
+-	int default_height = buffer->buffer->height;
+-	wlr_output_transform_coords(buffer->transform, &default_width, &default_height);
++	// The source box is in buffer coordinates, so without the transform
+ 	struct wlr_fbox default_box = {
+-		.width = default_width,
+-		.height = default_height,
++		.width = buffer->buffer->width,
++		.height = buffer->buffer->height,
+ 	};
+ 
+ 	if (!wlr_fbox_empty(&buffer->src_box) &&

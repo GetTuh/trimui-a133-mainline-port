@@ -178,7 +178,8 @@ three readings of PPSSPP's own counter 3 s apart (the scene moves on, so they do
   loop). The driver is below 1% of it.
 - Test: `os/ppsspp-test.sh`. **PPSSPP's folders are fixed in Knulli's patch, `XDG_CONFIG_HOME` doesn't move them**, so the script puts
   copies over them in its own mount namespace.
-- [ ] sway doesn't show it directly with Vulkan (with OpenGL it does, "Sparta" with Vulkan, too). Reason unknown. Costs a copy per frame.
+- [x] sway didn't show it directly, which cost a copy per frame: a bug in wlroots 0.18, fixed 2026-12-29 (`docs/gpu-driver-progress.md`,
+  "The compositor's copy again").
 - [ ] Knulli's "show FPS" option writes `ShowFPSCounter`, which 1.19 doesn't read: it's `iShowStatusFlags` in `[Graphics]` (6 = both).
 
 **After changing Mesa, build with `build.sh <checkout> <mesa> rebuild mesa-powervr`.** Buildroot doesn't see changed sources of a local tree: a plain build
