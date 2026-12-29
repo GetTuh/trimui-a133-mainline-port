@@ -578,6 +578,23 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 - Random opcode search for U8MAD (4500 probes) found nothing: the last two extension flags were never
   set together. Some random probes caused GPU page faults (compute); the kernel recovered every time.
 
+## God of War: Chains of Olympus recomp as a benchmark
+
+First fight, scripted input, CPU at most 1608 MHz, frames with 850 to 960 draws, one run each (2026-12-29):
+
+| Build | fps | render thread | CPU clock, temperature |
+|---|---|---|---|
+| no profile | 29.4 | 49.8 ms | 1476 MHz, 80 C |
+| profile-guided, no vertex copy for draws into aliased targets | 35.2 | 43.0 ms | 1412 MHz, 82 C |
+| the same, 0xFF padding in display lists stepped over | 35.3 | 42.9 ms | 1354 MHz, 85 C |
+
+- The profile and the vertex copy were not measured apart. The padding (about 10,000 words a frame, Ghost of Sparta has it
+  too) made no clear difference: the third run was hotter and slower clocked.
+- Limit now: the GPU is about 99% busy in the fight (80% before), and the CPU throttles above 80 C.
+- Passes (OLYMPUS_TRACE_PASSES): 15 a frame, 8 of them the bloom chain at 449x137; the 7 copies are 64x64 shadow maps.
+- GPU vertex decode not tried here: upstream measured it slower on a phone.
+- Not checked: sound, saving, pause screen, later levels, PPSSPP for comparison.
+
 ## Tools
 
 - `tools/gpu/vkfs.c`: times a full-screen pass with any fragment shader and dumps the image, used to
