@@ -69,6 +69,9 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
   off. Tested with a fake battery during a game
 - [ ] Battery level is right: needs one run from full to empty
 
+- [x] Newest image `a133-m4` (Mesa 0042, Linux 0118, power modes, bug report, licences), fresh writable layer, 2026-12-29: NES, Mega Drive, GBA, PSP
+  and "Sparta" start, right picture, sound output running, back to the menu. Card file made from it, not started from a real card yet
+
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
 
 ## M4: Real sleep
@@ -94,7 +97,7 @@ The biggest and riskiest item, so it gets its own milestone.
   42.6 fps at 83-86 C, 1608 MHz again 42.6 fps at 79-80 C. So its launcher now sets 1608 MHz. PPSSPP needs 2000 MHz: at 1608 the saved scene
   makes 16% fewer GPU jobs per second (1410 instead of 1622-1750), so there is no limit for everything
 - [x] The menu's "power saver" mode did nothing (it needs a governor our kernel doesn't have). Now a limit of 1200 MHz
-  (`knulli-power-mode`), can be chosen per system and game. On the console, not in a card file yet
+  (`knulli-power-mode`), can be chosen per system and game. In the image since `a133-m4`
 - [ ] "Power saver" as the default for light systems? NES, SNES, GBA, Mega Drive and Doom (one free game each, 2026-12-29) keep 58-60 frames/s
   at 2000, 1200 and even 816 MHz (`os/light-games-cap.sh`). At 816 MHz Doom's busiest thread needs 51% of a core. Without a limit the CPU runs
   at 1600-1950 MHz most of the time. Still to do: what it saves (only on battery), and heavier games (SNES with extra chips)
@@ -112,11 +115,11 @@ The biggest and riskiest item, so it gets its own milestone.
 - [ ] Version number in the menu and in the file name
 - [x] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history (2026-12-29: 173 commits searched for the
   network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
-- [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). Still open: the licence texts in the
-  card file, the source archives next to the release, and a licence for the game frames (`knulli-bezels`) or leave them out
+- [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). The licence texts are in the card file. Still open:
+  the source archives next to the release, and a licence for the game frames (`knulli-bezels`) or leave them out
 - [ ] Builds from the repo alone on another PC, written steps
 - [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
-  All 30 private words of the user's console planted in a text: none got through. Not in an image yet)
+  All 30 private words of the user's console planted in a text: none got through. In the image since `a133-m4`)
 - [x] README: what it is, how to flash, how to go back to stock, what works, bug reports (2026-12-29; add the download link with the release)
 - [ ] Adding games from Windows: they are on an ext4 partition, which Windows can't open, and SSH has no key by default. Options: a separate
   exFAT partition for games, or a network share with a password. To decide with the user
