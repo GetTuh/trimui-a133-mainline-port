@@ -1,0 +1,13 @@
+Start games sooner: the default launch animation takes 0.25 s instead of 0.75 s
+
+--- a/es-app/src/views/ViewController.cpp
++++ b/es-app/src/views/ViewController.cpp
+@@ -668,7 +668,7 @@
+ 	}
+ 	else if (transition_style == "slide" || transition_style == "fast slide")
+ 	{
+-		int slideDuration = (transition_style == "fast slide") ? 750 : 1500; // Halve the duration for fast slide
++		int slideDuration = (transition_style == "fast slide") ? 250 : 1500;
+ 		// move camera to zoom in on center + fade out, launch game, come back in
+ 		setAnimation(new LaunchAnimation(mCamera, mFadeOpacity, center, slideDuration), 0, [this, origCamera, center, game, options]
+ 		{

@@ -117,7 +117,8 @@ The biggest and riskiest item, so it gets its own milestone.
 ## M6: Publish
 
 - [ ] Our own name: it mustn't look like an official Knulli release
-- [ ] Version number in the menu and in the file name
+- [x] Version number in the menu and in bug reports (`board/.../version`, now "0.1-dev" and the build date; it used to show Knulli's name)
+- [ ] Release version, and the same in the file name
 - [x] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history (2026-12-29: 173 commits searched for the
   network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
 - [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). The licence texts are in the card file. Still open:
@@ -239,14 +240,14 @@ of each game buffer (wlroots patch 0002) instead of setting it up again for ever
 
 | | before | now |
 |---|---|---|
-| NES | 9.5-9.8 s | **6.0 s** (first start ever 7.9 s) |
-| Mega Drive | not measured | 7.0 s |
-| GBA | not measured | 6.7 s |
-| PPSSPP | not measured | 7.0 s |
-| "Sparta" | not measured | 10.3 s |
+| NES | 9.5-9.8 s | **5.5 s** |
+| GBA | not measured | 5.5 s |
+| Mega Drive, PPSSPP, "Sparta" | not measured | about 0.6 s less than 6.8, 7.2 and 10.2 s (not repeated with the last step) |
 
-Compiled shaders are kept (Mesa 0043), the hotkey helper is only started if it has something to do (configgen patch 0008, 1 s), and the CPU limit
-for light systems waits until the game runs (1.3 s). What is left for NES: 1.7 s menu transition, 1-1.3 s loading Python, 0.6 s RetroArch's own menu.
+1 s of that is counting the 60 frames. From the second start on; the very first start of an emulator compiles its shaders (NES 7.4 s). What it took:
+compiled shaders are kept (Mesa 0043), the hotkey helper is only started if it has something to do (configgen 0008, 1 s), the CPU limit for light
+systems waits until the game runs (1.3 s), launch animation 0.25 instead of 0.75 s, shorter music fade, BIOS check as a compiled module (0.15 s),
+evdev without asyncio (configgen 0010, 0.17 s). Left: 0.7 s loading Python modules, 0.4 s closing the menu's sound (its buffer), 0.6 s RetroArch's menu.
 Shaders also no longer compile while playing: PPSSPP used to stop for up to 0.47 s, now 0.012 s at most, from the second start on.
 
 **Function tracing off in the kernel** (2026-12-29, GCC, nothing else changed, one core, median):

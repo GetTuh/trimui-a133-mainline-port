@@ -1,0 +1,19 @@
+Start games sooner: fade the music out in 0.15 s instead of 0.5-0.6 s, everything waits for it
+
+--- a/es-core/src/AudioManager.cpp
++++ b/es-core/src/AudioManager.cpp
+@@ -106,7 +106,13 @@
+ 
+ 	//stop all playback
+ 	stop();
+-	stopMusic();
++	Mix_HookMusicFinished(nullptr);
++	if (Mix_PlayingMusic() && Mix_FadeOutMusic(150))
++	{
++		for (int i = 0; i < 30 && Mix_PlayingMusic(); i++)
++			SDL_Delay(10);
++	}
++	stopMusic(false);
+ 
+ 	// Free known sounds from memory
+ 	for (unsigned int i = 0; i < sSoundVector.size(); i++)

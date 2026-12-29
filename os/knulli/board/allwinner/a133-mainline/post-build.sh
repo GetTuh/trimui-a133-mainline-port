@@ -12,3 +12,14 @@ D=$TARGET_DIR/usr/share/knulli/configgen/configgen-defaults-arch.yml
 sed -i 's/flycastvl/flycast/; s/parallel_n64/mupen64plus-next/' "$D"
 # The Menu button's helper
 "$HOST_DIR/bin/aarch64-buildroot-linux-gnu-gcc" -O2 -Wall -Werror -s -o "$TARGET_DIR/usr/bin/tsp-menukey" "$(dirname "$0")/tsp-menukey.c"
+# The BIOS check before every game: as a compiled module it doesn't have to be translated each time (0.37 -> 0.22 s)
+P=$(ls -d "$TARGET_DIR"/usr/lib/python3.*/site-packages); F=$P/knulli_systems.py
+if ! grep -q "from knulli_systems import" "$TARGET_DIR/usr/bin/knulli-systems"; then
+	sed "s/^import zipfile\$//; s/^if __name__ == '__main__':\$/def main():/; s/^\(def checkInsideZip.*\)\$/\1\n    import zipfile/" \
+		"$TARGET_DIR/usr/bin/knulli-systems" > "$F"
+	[ "$(grep -cE '^def main\(\):|^    import zipfile' "$F")" = 2 ]
+	printf '#!/usr/bin/python3\nfrom knulli_systems import main\nmain()\n' > "$TARGET_DIR/usr/bin/knulli-systems"
+fi
+"$HOST_DIR/bin/python3" -m compileall -q --invalidation-mode unchecked-hash "$F"
+# The version in the menu and in bug reports: ours, not Knulli's
+echo "$(cat "$(dirname "$0")/version") $(date -u +%Y/%m/%d\ %H:%M)" > "$TARGET_DIR/usr/share/knulli/knulli.version"
