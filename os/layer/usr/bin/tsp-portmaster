@@ -1,0 +1,17 @@
+#!/bin/bash
+# tsp-portmaster: puts PortMaster into Ports at the first start, with the installer that Knulli ships. Without network; PortMaster updates itself
+# when it is opened. Only once, so whoever removes it keeps it removed (then: Device settings, Install PortMaster).
+export HOME=/userdata/system; done=$HOME/.tsp-portmaster; dir=$HOME/.local/share/PortMaster; inst=/usr/share/portmaster/Install.PortMaster.sh
+[ ! -e "$done" ] && [ -d /userdata/roms/ports ] || exit 0
+if [ ! -d "$dir" ]; then
+	[ -f "$inst" ] || exit 0
+	touch "$HOME/no_es_restart"	# the installer must not reload the list of games while somebody plays
+	TMPDIR=$HOME bash "$inst" > /dev/null 2>&1 < /dev/null
+	rm -f "$HOME/no_es_restart" "$HOME/portmaster.log"
+	[ -f "$dir/pugwash" ] && [ -f /userdata/roms/ports/PortMaster.sh ] || { echo "PortMaster: installing failed"; exit 1; }
+	chmod -R +x "$dir"
+	u=http://127.0.0.1:1234; while [ "$(curl -s -o /dev/null -w '%{http_code}' $u/runningGame)" != 201 ]; do sleep 5; done	# 201: no game
+	curl -s $u/reloadgames > /dev/null
+	echo "PortMaster installed"
+fi
+touch "$done"

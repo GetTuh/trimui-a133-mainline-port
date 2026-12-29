@@ -166,6 +166,11 @@ The biggest and riskiest item, so it gets its own milestone.
 - Fixed 2026-12-29: in PPSSPP every combination with Menu (brightness, save state) opened the pause menu as well
 - Fixed 2026-12-28: GBA games asked about a BIOS they don't need; remote commands and messages waited until a button was pressed
 
+- **Open, found by the user 2026-12-29: Wi-Fi drops, and connecting from the menu says "Wi-Fi configuration error".** The connection was lost three
+  times within 3 minutes after 19 minutes without a problem. One fault found in `tsp-wifi.sh` (a new connection wasn't started while the old one
+  was still ending), fixed but not tested yet, and it doesn't explain the drops
+- PortMaster is installed by itself at the first start (`tsp-portmaster`, 2026-12-29): not tested on the console yet
+
 ## Good first tasks
 
 - Play games of systems not listed above and report what works

@@ -28,6 +28,7 @@ preload() {	# What the first game start needs, read ahead while the user looks a
 	i=0; while [ ! -e $R/tmp/emulationstation.ready ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
 	[ -x $R/usr/bin/tsp-preload ] || return	# the system is mounted only now
 	sleep 2; nice -n 19 chroot $R /usr/bin/tsp-preload > /dev/null 2>&1; echo "preload: $?, $(cut -d' ' -f1 /proc/uptime) s after power-on"
+	[ ! -x $R/usr/bin/tsp-portmaster ] || nice -n 19 chroot $R /usr/bin/env -i PATH=/usr/bin:/usr/sbin:/bin:/sbin /usr/bin/tsp-portmaster
 }
 network &
 preload &

@@ -12,6 +12,7 @@ card. The stock system on the console's internal storage isn't touched: take the
 - **Linux 7.3** instead of the stock system's 4.9
 - **Fast:** the menu is up about 8 seconds after the kernel starts, NES games about 5.5 seconds after you pick them
 - **EmulationStation, RetroArch and PPSSPP** with Vulkan, based on Knulli
+- **PortMaster** is there from the start, for native ports of PC games
 
 All of it, with numbers: [`HIGHLIGHTS.md`](HIGHLIGHTS.md)
 
@@ -59,7 +60,7 @@ into the folder `userdata` of the card's last partition (ext4), so a PC with Lin
 
 It contains versions, clocks, temperatures, a few settings and the last system messages. Network names, passwords, hardware and network
 addresses, serial numbers and the names of your games are masked. It is plain text: please read it before you attach it to an
-[issue](https://github.com/GetTuh/trimui-a133-mainline-port/issues), and say what you did, what you expected and what happened.
+[issue](https://github.com/Trimui-Squeezers/trimui-a133-mainline-port/issues), and say what you did, what you expected and what happened.
 
 ## For developers
 

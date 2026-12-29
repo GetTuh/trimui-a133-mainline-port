@@ -3,7 +3,10 @@
 # through os/layer/usr/bin/knulli-wifi. A network in /etc/wpa_supplicant/home.conf (wifi-boot.sh) goes first at the start.
 S=/mnt/os/userdata/system/knulli.conf; C=/etc/wpa_supplicant/menu.conf; H=/etc/wpa_supplicant/home.conf
 get() { sed -n "s/^$1=//p" $S 2>/dev/null | tail -1; }
-down() { for p in $(pidof wpa_supplicant) $(cat /run/udhcpc.wlan0.pid 2>/dev/null); do kill $p 2>/dev/null; done; rm -f /run/udhcpc.wlan0.pid; ip addr flush dev wlan0; }
+down() { for p in $(pidof wpa_supplicant) $(cat /run/udhcpc.wlan0.pid 2>/dev/null); do kill $p 2>/dev/null; done; rm -f /run/udhcpc.wlan0.pid
+	# wifi-up.sh doesn't start a new one while the old one is still ending: then nothing connects
+	i=0; while pidof wpa_supplicant >/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); [ $i != 30 ] || killall -9 wpa_supplicant; done
+	ip addr flush dev wlan0; }
 apply() {
 	[ -e /sys/class/net/wlan0 ] || return 1
 	down; [ "$(get wifi.enabled)" = 1 ] || return 0

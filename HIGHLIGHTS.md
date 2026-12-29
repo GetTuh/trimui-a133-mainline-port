@@ -62,6 +62,7 @@ work well on this chip (GE8300): a better shader compiler, less work per frame, 
 
 - **EmulationStation, RetroArch and PPSSPP**, based on Knulli, with NES, SNES, Game Boy, GBA, Mega Drive, arcade, PS1, N64, Dreamcast, PSP
   and more
+- **PortMaster** included, for native ports of PC games
 - **Press Menu in a game** for a short menu: save, load, options, cheats, shaders, exit
 - Menu + volume changes the brightness, in every program
 - If a system image is broken, the console can fall back to another one on the card by itself
