@@ -14,6 +14,8 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - M4: be there when the new boot firmware (sleep stage 1) is tried for the first time: if it doesn't start, the card has to go into a PC
 - M4: sleep and wake with the power button a few more times (picture back once after 3 h 18 min of sleep, confirmed by the user 2026-12-29)
+- M4 or M6: try a boot loader with memory timing found on each console (see Known issues). Same risk and same few minutes with a card reader as the
+  sleep firmware, so both at once
 - M3: headphones: does the sound switch over, is it loud enough, any noise?
 - M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
 - M3: a Dreamcast game (and its BIOS), an N64 and a PS1 game, played for a few minutes
@@ -74,6 +76,9 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 
 - [x] Newest image `a133-m5` (Mesa 0043, compositor and menu patches, faster starts), fresh writable layer, 2026-12-29: the same five start with the
   right picture and sound output running, and return to the menu; Menu + Start ends a NES game. Card file made from it, not started from a real card yet
+- [x] Newest image `a133-m8` (own version number, kept shaders, quick menu, faster starts, web interface fix), fresh writable layer, 2026-12-29: the same
+  five start with sound output running and return to the menu, the right game starts after two requests at once, a short press of Menu opens the
+  quick menu 20 of 20 times. Pictures not looked at again. Card file made from it, not started from a real card yet
 
 **Done when:** every box above is ticked on the M2 image, not on the Knulli system.
 
@@ -135,6 +140,9 @@ The biggest and riskiest item, so it gets its own milestone.
 
 ## Known issues
 
+- **May not start on other consoles:** our boot loader uses the memory delays read from one Smart Pro (`TPR11 0x211b151e`, `TPR12 0x14141312`).
+  They differ from console to console, and the stock boot loader measures them. [ZyperOS](https://github.com/tarikbc/ZyperOS) (GPL) has U-Boot
+  patches that do the same (`board/smartpro/u-boot/patches/0002` and `0003`). Found 2026-12-29 while reading its source, not tried here
 - Sleep is light sleep only (s2idle), so the battery keeps draining faster than in stock's sleep
 - Heavy games get hot without a fan (87-90 C seen before the thermal fix 0118) and then slow down
 - PS1, N64 and Dreamcast: only tried with free test programs, or not at all (Dreamcast needs a BIOS). Headphones: not tried
