@@ -13,7 +13,7 @@ It is an unofficial build. It isn't made or supported by Knulli, Batocera, TrimU
 | Menu | EmulationStation, Batocera's and Knulli's version | MIT |
 | Emulators | [RetroArch](https://www.retroarch.com) and libretro cores, [PPSSPP](https://www.ppsspp.org) | GPL; the cores named above are non-commercial |
 | Our theme (Squeezers) | Drawings and layout: this project. Console logos: Art Book Next (Anthony Caccese), after Dan Patrick. Font: Fira Sans | MIT; CC BY-NC-SA 2.0; OFL 1.1 |
-| Squeezers Anthem (first menu song) | GetTuh | All rights with GetTuh, included here with permission |
+| Squeezers Anthem (first menu song) | GetTuh | CC BY 4.0 |
 | Themes | Art Book Next (Anthony Caccese), es-theme-knulli (symbuzzer) | CC BY-NC-SA 2.0; GPL-3.0 with logos under CC BY-NC-SA 4.0 (CkauNui) |
 | Graphics driver | [Mesa](https://mesa3d.org), PowerVR driver by Imagination, our patches in `patches/mesa` | MIT |
 | Compositor | [sway](https://swaywm.org) and wlroots | MIT |
