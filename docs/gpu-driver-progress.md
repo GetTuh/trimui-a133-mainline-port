@@ -36,7 +36,7 @@ anisotropy=16.** One full run each of vkmark's default list (10 s per scene) wit
 0039 and Linux 0112, stock is NextUI on the stock kernel and driver. vkmark's own score counts frames that stock hasn't drawn yet,
 see "Stock measured again". The scenes rotate, so only compare runs of the same length.
 
-Patches: `patches/mesa/0011` to `0042`, `patches/linux/0101` to `0117`.
+Patches: `patches/mesa/0011` to `0042`, `patches/linux/0101` to `0118`.
 
 ## Done
 

@@ -1,0 +1,86 @@
+From db66fe5c4b8141edf1263b96e7367d5e4dd0bd78 Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 04:05:33 +0000
+Subject: [PATCH] arm64: dts: allwinner: a133: trimui-smartpro: Fix the thermal
+ limits for 2 GHz
+
+The cooling states count down from the fastest CPU speed. Adding 1608, 1800
+and 2000 MHz moved the limits of all trips up by three speeds: 1608 instead
+of 1200 MHz at 80 C, 1320 instead of 816 MHz at 88 C. In a game that also
+loads the GPU the console then stayed at 87 to 90 C without a fan. Use the
+same speeds as before, with which the die levelled off at 83 to 85 C.
+
+Fixes: 0239ba581efb ("arm64: dts: allwinner: a133: trimui-smartpro: Run the CPU at up to 2 GHz")
+Assisted-by: Claude Opus 5.6
+---
+ .../allwinner/sun50i-a133-trimui-smartpro.dts | 32 ++++++++++---------
+ 1 file changed, 17 insertions(+), 15 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+index a66f94afe..b6fe17f6f 100644
+--- a/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
++++ b/arch/arm64/boot/dts/allwinner/sun50i-a133-trimui-smartpro.dts
+@@ -139,7 +139,9 @@ rfkill-bt {
+ 	 * heating (CPU 88 C, GPU 86 C after 5 min, still rising). Add trips
+ 	 * that force deeper CPU throttling, and give the GPU zone trips too;
+ 	 * the GPU has no cooling device, but CPU and GPU share the die.
+-	 * cpufreq cooling states: 0..6 = 1464/1320/1200/1080/816/600/408 MHz.
++	 * cpufreq cooling states count down from the fastest speed:
++	 * 0..9 = 2000/1800/1608/1464/1320/1200/1080/816/600/408 MHz.
++	 * They have to be adapted when a speed is added or removed.
+ 	 */
+ 	vibrator {
+ 		compatible = "gpio-vibrator";
+@@ -164,24 +166,24 @@ cpu_very_hot: cpu-very-hot {
+ 
+ 			cooling-maps {
+ 				map0 {
+-					cooling-device = <&cpu0 THERMAL_NO_LIMIT 2>,
+-							 <&cpu1 THERMAL_NO_LIMIT 2>,
+-							 <&cpu2 THERMAL_NO_LIMIT 2>,
+-							 <&cpu3 THERMAL_NO_LIMIT 2>;
++					cooling-device = <&cpu0 THERMAL_NO_LIMIT 5>,
++							 <&cpu1 THERMAL_NO_LIMIT 5>,
++							 <&cpu2 THERMAL_NO_LIMIT 5>,
++							 <&cpu3 THERMAL_NO_LIMIT 5>;
+ 				};
+ 
+ 				map1 {
+ 					trip = <&cpu_hot>;
+-					cooling-device = <&cpu0 3 4>, <&cpu1 3 4>,
+-							 <&cpu2 3 4>, <&cpu3 3 4>;
++					cooling-device = <&cpu0 6 7>, <&cpu1 6 7>,
++							 <&cpu2 6 7>, <&cpu3 6 7>;
+ 				};
+ 
+ 				map2 {
+ 					trip = <&cpu_very_hot>;
+-					cooling-device = <&cpu0 5 THERMAL_NO_LIMIT>,
+-							 <&cpu1 5 THERMAL_NO_LIMIT>,
+-							 <&cpu2 5 THERMAL_NO_LIMIT>,
+-							 <&cpu3 5 THERMAL_NO_LIMIT>;
++					cooling-device = <&cpu0 8 THERMAL_NO_LIMIT>,
++							 <&cpu1 8 THERMAL_NO_LIMIT>,
++							 <&cpu2 8 THERMAL_NO_LIMIT>,
++							 <&cpu3 8 THERMAL_NO_LIMIT>;
+ 				};
+ 			};
+ 		};
+@@ -207,10 +209,10 @@ gpu-crit {
+ 			cooling-maps {
+ 				map0 {
+ 					trip = <&gpu_hot>;
+-					cooling-device = <&cpu0 3 THERMAL_NO_LIMIT>,
+-							 <&cpu1 3 THERMAL_NO_LIMIT>,
+-							 <&cpu2 3 THERMAL_NO_LIMIT>,
+-							 <&cpu3 3 THERMAL_NO_LIMIT>;
++					cooling-device = <&cpu0 6 THERMAL_NO_LIMIT>,
++							 <&cpu1 6 THERMAL_NO_LIMIT>,
++							 <&cpu2 6 THERMAL_NO_LIMIT>,
++							 <&cpu3 6 THERMAL_NO_LIMIT>;
+ 				};
+ 			};
+ 		};
+-- 
+2.53.0
+
