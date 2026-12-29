@@ -1,11 +1,13 @@
 #!/bin/sh
-# mkcard.sh <rootfs.squashfs of os/knulli> <Image> <dtb> <u-boot-sunxi-with-spl.bin> <xr829_bt_up> <out folder>: one file for a whole SD card.
+# mkcard.sh <rootfs.squashfs of os/knulli> <Image> <dtb> <u-boot-sunxi-with-spl.bin> <xr829_bt_up> <out folder> [licences.tar.gz]: one file for a whole SD card.
+# licences.tar.gz: the folder legal-info/licenses that Buildroot makes, needed for a release.
 # Built only from this repo and these files, never from a used card. Needs podman or docker. Write it with any flasher; the first start lets
 # the last partition fill the card (tsp-grow.sh) and copies the Wi-Fi firmware from the console (rootfs/etc/xr829-firmware.sh).
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$6"; out=$(cd "$6" && pwd); C=$(command -v podman || command -v docker)
 in=$out/in; rm -rf "$in"; mkdir -p "$in"
 cp "$1" "$in/a133"; cp "$2" "$in/Image"; cp "$3" "$in/sun50i-a133-trimui-smartpro.dtb"; cp "$4" "$in/u-boot-sunxi-with-spl.bin"; cp "$5" "$in/xr829_bt_up"
+[ -z "${7:-}" ] || cp "$7" "$in/licences.tar.gz"
 $C run --rm --security-opt label=disable -v "$repo:/repo:ro" -v "$in:/in" -v "$out:/out" docker.io/library/alpine:3.22 sh -eu -c '
 apk add -q --no-cache bash e2fsprogs sfdisk dosfstools mtools tar coreutils
 A=https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/aarch64; r=/r/root; t=/r/os; mkdir -p $r $t/boot
@@ -24,6 +26,7 @@ grep -q tsp-grow $r/etc/inittab || sed -i "s#^ttyS0:#::sysinit:/bin/sh -c \"/etc
 grep -q tsp-autostart $r/etc/inittab || echo "::once:/etc/tsp-autostart.sh" >> $r/etc/inittab
 chown -R 0:0 $r
 mkfs.ext4 -q -L TRIMUIROOT -d $r /in/rootfs.ext4 250M
+[ ! -e /in/licences.tar.gz ] || cp /in/licences.tar.gz $t/licences-of-all-packages.tar.gz
 cp /in/a133 $t/boot/a133; echo a133 > $t/system
 mkfs.ext4 -q -L TSPOS -m 0 -d $t /in/os.ext4 $(($(stat -c %s /in/a133) / 1048576 + 400))M
 ART=/in OUT=/out BOARD=/repo/image bash /repo/image/assemble_image.sh /in/rootfs.ext4 /in/os.ext4

@@ -101,8 +101,10 @@ The biggest and riskiest item, so it gets its own milestone.
 
 - [ ] Our own name: it mustn't look like an official Knulli release
 - [ ] Version number in the menu and in the file name
-- [ ] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history
-- [ ] Licences and credits: Knulli, Batocera, Buildroot, Mesa, Linux, sway; sources or build steps for everything GPL
+- [x] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history (2026-12-29: 173 commits searched for the
+  network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
+- [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). Still open: the licence texts in the
+  card file, the source archives next to the release, and a licence for the game frames (`knulli-bezels`) or leave them out
 - [ ] Builds from the repo alone on another PC, written steps
 - [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
   All 30 private words of the user's console planted in a text: none got through. Not in an image yet)

@@ -228,6 +228,8 @@ The patches are under the license of the project they modify: GPL-2.0 for Linux 
 BSD-3-Clause for TF-A, MIT for Mesa. Everything else in this repo is GPL-2.0-or-later
 ([`LICENSE`](LICENSE)) unless noted otherwise.
 
+The card image contains many more programs, some for **non-commercial use only**: [`docs/licences.md`](docs/licences.md).
+
 ## Credits
 
 This builds on the work of the linux-sunxi community, in particular the `sun4i` DRM driver

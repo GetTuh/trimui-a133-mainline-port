@@ -1,0 +1,351 @@
+package,version,license,source
+alsa-lib,1.2.14,"LGPL-2.1+ (library), GPL-2.0+ (aserver)",https://www.alsa-project.org/files/pub/lib
+alsa-plugins,1.2.12,"LGPL-2.1+, GPL-2.0+ (samplerate plugin)",https://www.alsa-project.org/files/pub/plugins
+alsa-ucm-conf,v1.2.14,BSD-3-Clause,https://github.com/alsa-project/alsa-ucm-conf/archive/v1.2.14
+alsa-utils,1.2.14,GPL-2.0,https://www.alsa-project.org/files/pub/utils
+android-tools,4.2.2+git20130218,Apache-2.0,https://launchpad.net/ubuntu/+archive/primary/+files
+avahi,0.8,LGPL-2.1+,https://github.com/lathiat/avahi/releases/download/v0.8
+bash,5.2.21,GPL-3.0+,https://ftpmirror.gnu.org/bash
+batocera-controller-overlays,a56586aa7c3434db9aeb7a2aee643b8e20a2b153,unknown,https://github.com/batocera-linux/batocera-controller-overlays/archive/a56586aa7c3434db9aeb7a2aee643b8e20a2b153
+bc,1.07.1,"GPL-2.0+, LGPL-2.1+",https://ftpmirror.gnu.org/bc
+bluez5_utils,5.82,"GPL-2.0+, LGPL-2.1+",https://cdn.kernel.org/pub/linux/bluetooth
+bluez5_utils-headers,5.82,"GPL-2.0+, LGPL-2.1+",https://cdn.kernel.org/pub/linux/bluetooth
+boost,1.83.0,BSL-1.0,https://archives.boost.io/release/1.83.0/source
+btop,v1.4.0,Apache-2.0,https://github.com/aristocratos/btop/archive/v1.4.0
+btrfs-progs,6.10,"GPL-2.0, LGPL-2.1+ (libbtrfsutil)",https://cdn.kernel.org/pub/linux/kernel/people/kdave/btrfs-progs
+bzip2,1.0.8,bzip2 license,https://sourceware.org/pub/bzip2
+ca-certificates,20230311,"GPL-2.0+ (script), MPL-2.0 (data)",https://snapshot.debian.org/archive/debian/20230317T205011Z/pool/main/c/ca-certificates
+cairo,1.18.2,LGPL-2.1 or MPL-1.1 (library),http://cairographics.org/releases
+cifs-utils,7.1,GPL-3.0+,http://ftp.samba.org/pub/linux-cifs/cifs-utils
+clevis,21,GPLv3,https://github.com/latchset/clevis/archive/v21
+cmocka,1.1.5,Apache-2.0,https://cmocka.org/files/1.1
+common-shaders,86cfa146a8dfddf6377ddb5dbcff552feae2e5bf,GPL,https://github.com/libretro/common-shaders/archive/86cfa146a8dfddf6377ddb5dbcff552feae2e5bf
+connman,1.42,"GPL-2.0, GPL-2.0+ (client)",https://cdn.kernel.org/pub/linux/network/connman
+coreutils,9.5,GPL-3.0+,https://ftpmirror.gnu.org/coreutils
+cryptsetup,2.7.5,"GPL-2.0+ (programs), LGPL-2.1+ (library)",https://cdn.kernel.org/pub/linux/utils/cryptsetup/v2.7
+dash,0.5.12,"BSD-3-Clause, GPL-2.0+ (mksignames.c)",http://gondor.apana.org.au/~herbert/dash/files
+dbus,1.14.10,"AFL-2.1 or GPL-2.0+ (library, tools), GPL-2.0+ (tools)",https://dbus.freedesktop.org/releases/dbus
+dbus-python,1.2.18,"MIT (dbus-python), AFL-2.1 or GPL-2.0+ (dbus-gmain)",http://dbus.freedesktop.org/releases/dbus-python
+debianutils,4.11,"GPL-2.0+, SMAIL (savelog)",http://snapshot.debian.org/archive/debian/20200525T145753Z/pool/main/d/debianutils
+dejavu,2.37,unknown,https://sourceforge.net/projects/dejavu/files/dejavu/2.37
+dialog,1.3-20220117,LGPL-2.1,https://invisible-mirror.net/archives/dialog
+diffutils,3.10,GPL-3.0+,https://ftpmirror.gnu.org/diffutils
+dnsmasq,2.90,GPL-2.0 or GPL-3.0,https://thekelleys.org.uk/dnsmasq
+dos2unix,7.5.2,BSD-2-Clause,http://waterlan.home.xs4all.nl/dos2unix
+dosfstools,4.2,GPL-3.0+,https://github.com/dosfstools/dosfstools/releases/download/v4.2
+drm-tool,1cb5b10b7d529105e33f27388519671ee7ce46f3,GPL-3.0,https://github.com/NickCis/drm_tool.git
+dropbear,2024.86,"MIT, BSD-2-Clause, Public domain, Unlicense, WTFPL",https://matt.ucc.asn.au/dropbear/releases
+e2fsprogs,1.47.1,"GPL-2.0, MIT-like with advertising clause (libss and libet)",https://cdn.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.1
+edid-decode,6f117a8f8c0e76e85f599a8b05c21c5f51c5c3c1,MIT,https://git.linuxtv.org/edid-decode.git
+es-theme-art-book-next,5db8b08c41be87843cf47e8b9de605ed7d26c81b,CC-BY-NC-SA-2.0,https://github.com/anthonycaccese/art-book-next-es/archive/5db8b08c41be87843cf47e8b9de605ed7d26c81b
+es-theme-knulli,ad6013bfa2875ad18cc2056762eb56b24cf46bb5,"GPL-3.0, some logos CC-BY-NC-SA-4.0",https://github.com/symbuzzer/es-theme-knulli/archive/ad6013bfa2875ad18cc2056762eb56b24cf46bb5
+espeak,1.48.04,GPL-3.0+,http://downloads.sourceforge.net/project/espeak/espeak/espeak-1.48
+ethtool,6.11,GPL-2.0,https://cdn.kernel.org/pub/software/network/ethtool
+eudev,3.2.14,"GPL-2.0+ (programs), LGPL-2.1+ (libraries)",https://github.com/eudev-project/eudev/releases/download/v3.2.14
+evmapy,bd65338c236cd30b4f2d7835733ea5d6b108b75d,unknown,https://github.com/kempniu/evmapy/archive/bd65338c236cd30b4f2d7835733ea5d6b108b75d
+evsieve,bd9d6e43fc0572c68f4645e07b0aff45dbe05b58,GPLv2,https://github.com/KarsMulder/evsieve/archive/bd9d6e43fc0572c68f4645e07b0aff45dbe05b58
+evtest,1.35,GPL-2.0+,https://gitlab.freedesktop.org/libevdev/evtest/-/archive/evtest-1.35
+exfat,1.4.0,GPL-2.0+,https://github.com/relan/exfat/releases/download/v1.4.0
+exfat-utils,1.4.0,GPL-2.0+,https://github.com/relan/exfat/releases/download/v1.4.0
+expat,2.6.4,MIT,https://github.com/libexpat/libexpat/releases/download/R_2_6_4
+faad2,2.11.1,GPL-2.0,https://github.com/knik0/faad2/archive/2.11.1
+fake-hwclock,00a0feb706bfc11e1e0dbaa887c603b8f9875c78,GPL-2.0,https://git.einval.com/git/fake-hwclock.git
+fbdump,0.4.2,GPL-2.0,http://www.rcdrummond.net/fbdump
+fbgrab,1.5,GPL-2.0,https://github.com/GunnarMonell/fbgrab/archive/1.5
+fbv,7c2000804226ca860ca80f3baa993582e29aa1a2,GPL-2.0,https://github.com/amadvance/fbv/archive/7c2000804226ca860ca80f3baa993582e29aa1a2
+fdk-aac,2.0.3,fdk-aac license,http://downloads.sourceforge.net/project/opencore-amr/fdk-aac
+fdupes,v2.3.0,unknown,https://github.com/adrianlopezroche/fdupes/archive/v2.3.0
+ffmpeg,7.1.1,"LGPL-2.1+, libjpeg license and GPL-2.0+",https://ffmpeg.org/releases
+ffmpeg-python,df129c7ba30aaa9ffffb81a48f53aa7253b0b4e6,unknown,https://github.com/kkroening/ffmpeg-python/archive/df129c7ba30aaa9ffffb81a48f53aa7253b0b4e6
+ffmpeg4,4.4.5,"LGPL-2.1+, libjpeg license and GPL-2.0+",https://ffmpeg.org/releases
+findutils,4.10.0,GPL-3.0+,https://ftpmirror.gnu.org/findutils
+flac,1.4.3,"Xiph BSD-like (libFLAC), GPL-2.0+ (tools), LGPL-2.1+ (other libraries)",https://ftp.osuosl.org/pub/xiph/releases/flac
+fluid-soundfont,3.1,MIT,http://http.debian.net/debian/pool/main/f/fluid-soundfont
+fluidsynth,2.4.0,LGPL-2.1+,https://github.com/FluidSynth/fluidsynth/archive/v2.4.0
+fontconfig,2.15.0,fontconfig license,https://www.freedesktop.org/software/fontconfig/release
+fping,5.2,BSD-like,http://fping.org/dist
+freetype,2.13.3,FTL or GPL-2.0+,http://download.savannah.gnu.org/releases/freetype
+gawk,5.3.1,GPL-3.0+,https://ftpmirror.gnu.org/gawk
+gcc-final,13.3.0,GPL-3.0-with-GCC-exception,https://ftpmirror.gnu.org/gcc/gcc-13.3.0
+gesftpserver,7cab62566bad3ca49555679276a6137bf914408a,GPL-2.0+,https://github.com/ewxrjk/sftpserver/archive/7cab62566bad3ca49555679276a6137bf914408a
+glibc,2.40-18-g5641780762723156b0d20a0b9f7df1d76831bab0,"GPL-2.0+ (programs), LGPL-2.1+, BSD-3-Clause, MIT (library)",https://github.com/bminor/glibc/archive/2.40-18-g5641780762723156b0d20a0b9f7df1d76831bab0
+glsl-shaders,ad982c951e70a5a9609b173a2c5fa50afb5f58ad,GPL,https://github.com/libretro/glsl-shaders/archive/ad982c951e70a5a9609b173a2c5fa50afb5f58ad
+gmp,6.3.0,LGPL-3.0+ or GPL-2.0+,https://ftpmirror.gnu.org/gmp
+gnupg,1.4.23,GPL-3.0+,https://gnupg.org/ftp/gcrypt/gnupg
+gnutls,3.8.8,LGPL-2.1+ (core library),https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8
+gobject-introspection,1.76.1,"LGPL-2.0+, GPL-2.0+, BSD-2-Clause",https://download.gnome.org/sources/gobject-introspection/1.76
+gptfdisk,1.0.10,GPL-2.0+,http://downloads.sourceforge.net/sourceforge/gptfdisk
+grep,3.11,GPL-3.0+,https://ftpmirror.gnu.org/grep
+grim,1.4.0,MIT,https://git.sr.ht/~emersion/grim/refs/download/v1.4.0
+gst1-plugins-bad,1.26.4,"LGPL-2.0+, GPL-2.0+, BSD-2-Clause",https://gstreamer.freedesktop.org/src/gst-plugins-bad
+gst1-plugins-base,1.26.4,LGPL-2.1+,https://gstreamer.freedesktop.org/src/gst-plugins-base
+gst1-plugins-good,1.26.4,LGPL-2.1+,https://gstreamer.freedesktop.org/src/gst-plugins-good
+gst1-plugins-ugly,1.26.4,"LGPL-2.1+, GPL-2.0",https://gstreamer.freedesktop.org/src/gst-plugins-ugly
+gstreamer1,1.26.4,LGPL-2.1+,https://gstreamer.freedesktop.org/src/gstreamer
+gzip,1.13,GPL-3.0+,https://ftpmirror.gnu.org/gzip
+harfbuzz,10.0.1,"MIT, ISC (ucdn library)",https://github.com/harfbuzz/harfbuzz/releases/download/10.0.1
+hidapi,0.14.0,GPL-3.0 or BSD-3-Clause or HIDAPI license,https://github.com/libusb/hidapi/archive/hidapi-0.14.0
+hostapd,2.11,BSD-3-Clause,http://w1.fi/releases
+htop,3.3.0,GPL-2.0+,https://github.com/htop-dev/htop/releases/download/3.3.0
+hwdata,0.385,"GPL-2.0+, BSD-3-Clause, XFree86 1.0",https://github.com/vcrhonek/hwdata/archive/v0.385
+i2c-tools,4.4,"GPL-2.0+, GPL-2.0 (py-smbus), LGPL-2.1+ (libi2c)",https://www.kernel.org/pub/software/utils/i2c-tools
+ifupdown,0.8.41,GPL-2.0+,http://snapshot.debian.org/archive/debian/20230222T205615Z/pool/main/i/ifupdown
+innoextract,1.9,MIT,https://github.com/dscharrer/innoextract/archive/1.9
+inotify-tools,3.20.2.2,GPL-2.0+,https://github.com/inotify-tools/inotify-tools/releases/download/3.20.2.2
+iproute2,6.11.0,GPL-2.0+,https://cdn.kernel.org/pub/linux/utils/net/iproute2
+iptables,1.8.10,GPL-2.0,https://netfilter.org/projects/iptables/files
+iputils,20240905,"GPL-2.0+, BSD-3-Clause",https://github.com/iputils/iputils/releases/download/20240905
+irqbalance,1.9.3,GPL-2.0,https://github.com/irqbalance/irqbalance/archive/v1.9.3
+iw,5.19,ISC,https://cdn.kernel.org/pub/software/network/iw
+jansson,2.14,MIT,https://github.com/akheron/jansson/releases/download/v2.14
+jimtcl,0.81,BSD-2-Clause,https://github.com/msteveb/jimtcl/archive/0.81
+jitterentropy-library,3.4.1,GPL-2.0 or BSD-3-Clause,http://www.chronox.de/jent
+jose,11,Apache-2.0,https://github.com/latchset/jose/releases/download/v11
+jpeg-turbo,2.1.5,"IJG (libjpeg), BSD-3-Clause (TurboJPEG), Zlib (SIMD)",https://downloads.sourceforge.net/project/libjpeg-turbo/2.1.5
+jq,1.7.1,"MIT (code), ICU (decNumber), CC-BY-3.0 (documentation)",https://github.com/jqlang/jq/releases/download/jq-1.7.1
+json-c,0.17,MIT,https://s3.amazonaws.com/json-c_releases/releases
+json-for-modern-cpp,3.11.3,MIT,https://github.com/nlohmann/json/archive/v3.11.3
+jstest2,95784a322faf66f7af79bc883508c8d827ed77b2,unknown,https://github.com/Grumbel/sdl-jstest
+kbd,2.8.0,GPL-2.0+,https://cdn.kernel.org/pub/linux/utils/kbd
+keyutils,1.6.3,"GPL-2.0+, LGPL-2.1+",https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git/snapshot
+kmod,31,"LGPL-2.1+ (library), GPL-2.0+ (tools)",https://cdn.kernel.org/pub/linux/utils/kernel/kmod
+knulli-bezels,ce86c6dcdebdb001a5710ea677f3186333f7e65e,unknown,https://github.com/chrizzo-hb/knulli-bezels/archive/ce86c6dcdebdb001a5710ea677f3186333f7e65e
+knulli-emulationstation,10834d004ec3de0808703b46220b6a8574d53218,"MIT, Apache-2.0",https://github.com/knulli-cfw/batocera-emulationstation
+knulli-initramfs,1.36.1,GPLv2,http://www.busybox.net/downloads
+knulli-notice,25cb418f63a06dd68a5f70846183b975dce3db2a,unknown,https://github.com/knulli-cfw/knulli-notice/archive/25cb418f63a06dd68a5f70846183b975dce3db2a
+knulli-settings,b9822f8f8aaafbc46cf9123f3b3e10d9b0d523ac,MIT,https://github.com/knulli-cfw/mini_settings/archive/b9822f8f8aaafbc46cf9123f3b3e10d9b0d523ac
+ledspicer,0.6.3.1,GPLv3,https://github.com/meduzapat/LEDSpicer/archive/0.6.3.1
+less,661,GPL-3.0+,http://www.greenwoodsoftware.com/less
+libaio,0.3.113,LGPL-2.1+,https://releases.pagure.org/libaio
+libarchive,3.7.7,"BSD-2-Clause, BSD-3-Clause, CC0-1.0, OpenSSL, Apache-2.0",https://www.libarchive.de/downloads
+libargon2,20190702,CC0-1.0 or Apache-2.0,https://github.com/P-H-C/phc-winner-argon2/archive/20190702
+libass,0.17.3,ISC,https://github.com/libass/libass/releases/download/0.17.3
+libassuan,2.5.7,"LGPL-2.1+ (library), GPL-3.0 (tests, doc)",https://gnupg.org/ftp/gcrypt/libassuan
+libcap,2.70,GPL-2.0 or BSD-3-Clause,https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2
+libcap-ng,0.8.5,"GPL-2.0+ (programs), LGPL-2.1+ (library)",https://people.redhat.com/sgrubb/libcap-ng
+libcec,6.0.2,GPL-2.0+,https://github.com/Pulse-Eight/libcec/archive/libcec-6.0.2
+libcurl,8.12.1,curl,
+libdaemon,0.14,LGPL-2.1+,http://0pointer.de/lennart/projects/libdaemon
+libdecor,0.2.1,MIT,https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.1
+libdisplay-info,0.2.0,MIT,https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/0.2.0/downloads
+libdrm,2.4.124,MIT,https://dri.freedesktop.org/libdrm
+libevdev,1.13.1,MIT,http://www.freedesktop.org/software/libevdev
+libevent,2.1.12,"BSD-3-Clause, OpenBSD",https://github.com/libevent/libevent/releases/download/release-2.1.12-stable
+libffi,3.4.6,MIT,https://github.com/libffi/libffi/releases/download/v3.4.6
+libfreeaptx,c176b7de9c2017d0fc1877659cea3bb6c330aafa,GPLv2.1,https://github.com/iamthehorker/libfreeaptx/archive/c176b7de9c2017d0fc1877659cea3bb6c330aafa
+libfreeimage,3.18.0,GPL-2.0 or GPL-3.0 or FreeImage Public License,http://downloads.sourceforge.net/freeimage
+libfribidi,1.0.16,LGPL-2.1+,https://github.com/fribidi/fribidi/releases/download/v1.0.16
+libfuse3,3.16.2,LGPL-2.1,https://github.com/libfuse/libfuse/archive/fuse-3.16.2
+libglib2,2.76.1,LGPL-2.1+,https://download.gnome.org/sources/glib/2.76
+libgpg-error,1.50,"GPL-2.0+, LGPL-2.1+",https://www.gnupg.org/ftp/gcrypt/libgpg-error
+libgpgme,1.23.2,LGPL-2.1+,https://gnupg.org/ftp/gcrypt/gpgme
+libgraphene,1.10.8,MIT,
+libgudev,237,LGPL-2.1+,https://download.gnome.org/sources/libgudev/237
+libinput,1.26.2,MIT,https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.26.2
+liblc3,v1.1.1,Apache-2.0 license,https://github.com/google/liblc3/archive/refs/tags
+libldac,af2dd23979453bcd1cad7c4086af5fb421a955c5,Apache-2.0 license,https://github.com/EHfive/ldacBT.git
+libliftoff,0.4.1,MIT,https://gitlab.freedesktop.org/emersion/libliftoff/-/releases/v0.4.1/downloads
+liblockfile,1.17,"LGPL-2.0+, GPL-2.0+ (dotlockfile)",http://snapshot.debian.org/archive/debian/20210128T210947Z/pool/main/libl/liblockfile
+libmad,0.15.1b,GPL-2.0+,http://snapshot.debian.org/archive/debian/20190310T213528Z/pool/main/libm/libmad
+libmodplug,d1b97ed0020bc620a059d3675d1854b40bd2608d,Public Domain,https://github.com/Konstanty/libmodplug/archive/d1b97ed0020bc620a059d3675d1854b40bd2608d
+libmpeg2,0.5.1,GPL-2.0+,http://libmpeg2.sourceforge.net/files
+libnl,3.9.0,LGPL-2.1+,https://github.com/thom311/libnl/releases/download/libnl3_9_0
+libogg,1.3.5,BSD-3-Clause,http://downloads.xiph.org/releases/ogg
+libopenh264,2.4.1,BSD-2-Clause,https://github.com/cisco/openh264/archive/v2.4.1
+libopenssl,3.4.0,Apache-2.0,https://github.com/openssl/openssl/releases/download/openssl-3.4.0
+libplacebo,v7.349.0,LGPL-2.1,https://github.com/haasn/libplacebo
+libplatform,a7cd0d5780ed80a4e70480d1650749f29e8a1fb2,GPL-2.0+,https://github.com/Pulse-Eight/platform/archive/a7cd0d5780ed80a4e70480d1650749f29e8a1fb2
+libpng,,libpng-2.0,
+libpthread-stubs,0.5,MIT,http://xcb.freedesktop.org/dist
+libretro-core-info,v1.21.1,GPL,https://github.com/libretro/libretro-core-info/archive/v1.21.1
+libretro-fbneo,ae41c16e10a1996e71ac7dd9a5484b725b8d1a51,Non-commercial,https://github.com/libretro/FBNeo/archive/ae41c16e10a1996e71ac7dd9a5484b725b8d1a51
+libretro-fceumm,63643ba02c8eaea15dbe167ef907f3da7a3e6fd7,GPLv2,https://github.com/libretro/libretro-fceumm/archive/63643ba02c8eaea15dbe167ef907f3da7a3e6fd7
+libretro-flycast,v2.5,GPLv2,https://github.com/flyinghead/flycast.git
+libretro-gambatte,4041d5a6c474d2d01b4cb1e81324b06b51d0147b,GPLv2,https://github.com/libretro/gambatte-libretro/archive/4041d5a6c474d2d01b4cb1e81324b06b51d0147b
+libretro-genesisplusgx,302fe82fccbe2e036c3e13891db6513982a497ac,Non-commercial,https://github.com/ekeeke/Genesis-Plus-GX/archive/302fe82fccbe2e036c3e13891db6513982a497ac
+libretro-gpsp,d6decfa351b575e2936afebba26d41ec20e4ddcd,GPLv2,https://github.com/libretro/gpsp/archive/d6decfa351b575e2936afebba26d41ec20e4ddcd
+libretro-mgba,3571b112dc821d3612e5073afb8b6be41a35dc55,MPLv2.0,https://github.com/mgba-emu/mgba/archive/3571b112dc821d3612e5073afb8b6be41a35dc55
+libretro-mupen64plus-next,c7cd8edcd015ddcbd4a2e984573c9c1d1ddd0b6e,GPLv2,https://github.com/libretro/mupen64plus-libretro-nx/archive/c7cd8edcd015ddcbd4a2e984573c9c1d1ddd0b6e
+libretro-pcsx,9aefd427e47e1cdf94578e1913054bc14a44bab6,GPLv2,https://github.com/libretro/pcsx_rearmed/archive/9aefd427e47e1cdf94578e1913054bc14a44bab6
+libretro-picodrive,ad93670449a28825d4b2cebf2eeff72cf03377a9,MAME,https://github.com/libretro/picodrive.git
+libretro-prboom,6ec854969fd9dec33bb2cab350f05675d1158969,GPLv2,https://github.com/libretro/libretro-prboom/archive/6ec854969fd9dec33bb2cab350f05675d1158969
+libretro-snes9x,ec4ebfc8f3819a9522fcb8e53eed985090017b1b,Non-commercial,https://github.com/libretro/snes9x/archive/ec4ebfc8f3819a9522fcb8e53eed985090017b1b
+libsamplerate,0.2.2,BSD-2-Clause,https://github.com/libsndfile/libsamplerate/releases/download/0.2.2
+libsndfile,1.2.2,LGPL-2.1+,https://github.com/libsndfile/libsndfile/releases/download/1.2.2
+libtalloc,2.4.2,LGPL-3.0+,https://www.samba.org/ftp/talloc
+libtasn1,4.19.0,"GPL-3.0+ (tests, tools), LGPL-2.1+ (library)",https://ftpmirror.gnu.org/libtasn1
+libtirpc,1.3.6,BSD-3-Clause,http://downloads.sourceforge.net/project/libtirpc/libtirpc/1.3.6
+libtool,2.4.7,LGPL-2.1+,https://ftpmirror.gnu.org/libtool
+libunistring,1.3,LGPL-3.0+ or GPL-2.0,https://ftpmirror.gnu.org/libunistring
+libusb,1.0.27,LGPL-2.1+,https://github.com/libusb/libusb/releases/download/v1.0.27
+libusb-compat,0.1.8,LGPL-2.1+,https://github.com/libusb/libusb-compat-0.1/releases/download/v0.1.8
+libv4l,1.28.1,"GPL-2.0+ (utilities), LGPL-2.1+ (libraries)",https://linuxtv.org/downloads/v4l-utils
+libvorbis,1.3.7,BSD-3-Clause,https://downloads.xiph.org/releases/vorbis
+libxcrypt,4.4.36,LGPL-2.1+,https://github.com/besser82/libxcrypt/releases/download/v4.4.36
+libxkbcommon,1.5.0,MIT/X11,https://xkbcommon.org/download
+libxml2,2.13.5,MIT,https://download.gnome.org/sources/libxml2/2.13
+libxmp,libxmp-4.6.0,unknown,https://github.com/libxmp/libxmp/archive/libxmp-4.6.0
+libyaml,0.2.5,MIT,http://pyyaml.org/download/libyaml
+libzip,1.10.1,BSD-3-Clause,https://libzip.org/download
+libzlib,1.3.1,Zlib,https://www.zlib.net
+linux-headers,6.12.15,GPL-2.0,https://cdn.kernel.org/pub/linux/kernel/v6.x
+linux-pam,1.6.1,BSD-3-Clause,https://github.com/linux-pam/linux-pam/releases/download/v1.6.1
+linuxconsoletools,1.8.1,GPL-2.0+,https://downloads.sourceforge.net/project/linuxconsole
+lirc-tools,0.10.2,GPL-2.0+,http://downloads.sourceforge.net/project/lirc/LIRC/0.10.2
+lockfile-progs,0.1.19,GPL-2.0,http://snapshot.debian.org/archive/debian/20210903T205304Z/pool/main/l/lockfile-progs
+lsof,4.99.3,lsof license,https://github.com/lsof-org/lsof/archive/4.99.3
+lua,5.4.7,MIT,https://www.lua.org/ftp
+luksmeta,9,LGPL-2.1+,https://github.com/latchset/luksmeta/releases/download/v9
+lvm2,2.03.27,"GPL-2.0, LGPL-2.1",https://sourceware.org/ftp/lvm2
+lz4,1.10.0,"BSD-2-Clause (library), GPL-2.0+ (programs)",https://github.com/lz4/lz4/archive/v1.10.0
+lzo,2.10,GPL-2.0+,http://www.oberhumer.com/opensource/lzo/download
+mangohud,12620c91eaca0917a7939a92ec33915cadf24475,unknown,https://github.com/flightlessmango/MangoHud/archive/12620c91eaca0917a7939a92ec33915cadf24475
+mc,4.8.32,GPL-3.0+,http://ftp.midnight-commander.org
+mdadm,4.3,GPL-2.0+,https://cdn.kernel.org/pub/linux/utils/raid/mdadm
+mesa-powervr,tsp-gpu,"MIT, SGI, Khronos",/mesa
+mjpegtools,2.2.1,GPL-2.0+,http://sourceforge.net/projects/mjpeg/files/mjpegtools/2.2.1
+mosquitto,2.0.20,EPL-2.0 or EDLv1.0,https://mosquitto.org/files/source
+mpv,0.40.0,GPL-2.0+,
+mtdev,1.1.6,MIT,http://bitmath.org/code/mtdev
+nano,8.2,GPL-3.0+,https://www.nano-editor.org/dist/v8
+nanum-font,2385eb085e4bf326590a2db6d4514e8477d9922f,unknown,https://github.com/bulzipke/nanum-font/archive/2385eb085e4bf326590a2db6d4514e8477d9922f
+ncdu,1.20,MIT,http://dev.yorhel.nl/download
+ncurses,6.4-20230603,MIT with advertising clause,https://github.com/ThomasDickey/ncurses-snapshots/archive/v6_4_20230603
+net-tools,2.10,GPL-2.0+,http://downloads.sourceforge.net/project/net-tools
+netcat,0.7.1,GPL-2.0+,http://downloads.sourceforge.net/project/netcat/netcat/0.7.1
+nettle,3.10,Dual GPL-2.0+/LGPL-3.0+,https://ftpmirror.gnu.org/nettle
+nfs-utils,2.6.4,GPL-2.0+,https://www.kernel.org/pub/linux/utils/nfs-utils/2.6.4
+nghttp2,1.64.0,MIT,https://github.com/nghttp2/nghttp2/releases/download/v1.64.0
+noto-cjk-fonts,Sans2.004,unknown,https://github.com/notofonts/noto-cjk/releases/download/Sans2.004
+ntfs-3g,2022.10.3,"GPL-2.0+, LGPL-2.0+",http://tuxera.com/opensource
+ntp,4.2.8p18,NTP,https://www.eecis.udel.edu/~ntp/ntp_spool/ntp4/ntp-4.2
+od-commander,079a84c8a8cc25e1899cb11bcfce8e9e2ed9fca9,unknown,https://github.com/od-contrib/commander/archive/079a84c8a8cc25e1899cb11bcfce8e9e2ed9fca9
+openal,1.24.2,LGPL-2.0+,https://github.com/kcat/openal-soft/archive/1.24.2
+openjpeg,2.5.2,BSD-2-Clause,https://github.com/uclouvain/openjpeg/archive/v2.5.2
+openresolv,3.13.2,BSD-2-Clause,https://github.com/rsmarples/openresolv/releases/download/v3.13.2
+openvpn,2.6.12,GPL-2.0,https://swupdate.openvpn.net/community/releases
+opus,1.4,BSD-3-Clause,https://downloads.xiph.org/releases/opus
+p7zip,17.05,LGPL-2.1+ with unRAR restriction,https://github.com/p7zip-project/p7zip/archive/v17.05
+pacman,5.2.2,GPLv2,https://sources.archlinux.org/other/pacman
+pango,1.54.0,LGPL-2.0+,https://download.gnome.org/sources/pango/1.54
+parted,3.6,GPL-3.0+,https://ftpmirror.gnu.org/parted
+pciutils,3.13.0,GPL-2.0+,https://cdn.kernel.org/pub/software/utils/pciutils
+pcre2,10.43,BSD-3-Clause,https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.43
+pigpio,79,Unlicense,https://github.com/joan2937/pigpio/archive/v79
+pipewire,1.4.6,"MIT, LGPL-2.1+ (libspa-alsa), GPL-2.0 (libjackserver)",https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.4.6
+pixman,0.43.4,MIT,https://xorg.freedesktop.org/releases/individual/lib
+pm-utils,1.4.1,unknown,http://pm-utils.freedesktop.org/releases
+poppler,22.12.0,GPL-2.0+,https://poppler.freedesktop.org
+popt,1.19,MIT,http://ftp.rpm.org/popt/releases/popt-1.x
+portaudio,190700_20210406,portaudio license (MIT-like plus special clause),http://files.portaudio.com/archives
+ppsspp,v1.19.3,GPLv2,https://github.com/hrydgard/ppsspp.git
+procps-ng,4.0.4,"GPL-2.0+, LGPL-2.0+ (libproc and libps)",http://downloads.sourceforge.net/project/procps-ng/Production
+psmisc,23.5,GPL-2.0+,http://downloads.sourceforge.net/project/psmisc/psmisc
+pulseaudio,17.0,"LGPL-2.1+ (specific license for modules, see LICENSE file)",https://freedesktop.org/software/pulseaudio/releases
+python-certifi,2024.8.30,"ISC (Python code), MPL-2.0 (cacert.pem)",https://files.pythonhosted.org/packages/b0/ee/9b19140fe824b367c04c5e1b369942dd754c4c5462d5674002f75c4dedc1
+python-charset-normalizer,3.4.0,MIT,https://files.pythonhosted.org/packages/f2/4f/e1808dc01273379acc506d18f1504eb2d299bd4131743b9fc54d7be4df1e
+python-evdev,1.7.1,Revised BSD License,https://files.pythonhosted.org/packages/12/bb/f622a8a5e64d46ca83020a761877c0ead19140903c9aaf1431f3c531fdf6
+python-future,1.0.0,MIT,https://files.pythonhosted.org/packages/a7/b2/4140c69c6a66432916b26158687e821ba631a4c9273c474343badf84d3ba
+python-gobject,3.42.2,LGPL-2.1+,https://download.gnome.org/sources/pygobject/3.42
+python-hidapi,0.14.0,GPLv3,https://files.pythonhosted.org/packages/95/0e/c106800c94219ec3e6b483210e91623117bfafcf1decaff3c422e18af349
+python-httplib2,0.22.0,MIT,https://files.pythonhosted.org/packages/3d/ad/2371116b22d616c194aa25ec410c9c6c37f23599dcd590502b74db197584
+python-idna,3.10,BSD-3-Clause,https://files.pythonhosted.org/packages/f1/70/7703c29685631f5a7590aa73f1f1d3fa9a380e654b86af429e0934a32f7d
+python-pillow,11.0.0,HPND,https://files.pythonhosted.org/packages/a5/26/0d95c04c868f6bdb0c447e3ee2de5564411845e36a858cfd63766bc7b563
+python-psutil,6.1.0,BSD-3-Clause,https://files.pythonhosted.org/packages/26/10/2a30b13c61e7cf937f4adf90710776b7918ed0a9c434e2c38224732af310
+python-pyparsing,3.2.0,MIT,https://files.pythonhosted.org/packages/8c/d5/e5aeee5387091148a19e1145f63606619cb5f20b83fccb63efae6474e7b2
+python-pyudev,0.24.3,LGPL-2.1+,https://files.pythonhosted.org/packages/c4/5c/6cc034da13830e3da123ccf9a30910bc868fa16670362f004e4b788d0df1
+python-pyyaml,6.0.2,MIT,https://files.pythonhosted.org/packages/54/ed/79a089b6be93607fa5cdaedf301d7dfb23af5f25c398d5ead2525b063e17
+python-requests,2.32.3,Apache-2.0,https://files.pythonhosted.org/packages/63/70/2bf7780ad2d390a8d301ad0b550f1581eadbd9a20f896afe06353c2a2913
+python-ruamel-yaml,0.18.6,MIT,https://files.pythonhosted.org/packages/29/81/4dfc17eb6ebb1aac314a3eb863c1325b907863a1b8b1382cdffcb6ac0ed9
+python-setuptools,75.3.0,MIT,https://files.pythonhosted.org/packages/ed/22/a438e0caa4576f8c383fa4d35f1cc01655a46c75be358960d815bfbb12bd
+python-toml,0.10.2,MIT,https://files.pythonhosted.org/packages/be/ba/1f744cdc819428fc6b5084ec34d9b30660f6f9daaf70eead706e3203ec3c
+python-urllib3,2.2.3,MIT,https://files.pythonhosted.org/packages/ed/63/22ba4ebfe7430b76388e7cd448d5478814d3032121827c12a2cc287e2260
+python3,3.12.8,"Python-2.0, others",https://python.org/ftp/python/3.12.8
+python3-configobj,5.0.8,unknown,https://github.com/DiffSK/configobj/releases/download/v5.0.8
+qtsixa,gasia,unknown,https://github.com/batocera-linux/qtsixa/archive/gasia
+qtsixa-shanwan,shanwan,unknown,https://github.com/batocera-linux/qtsixa/archive/shanwan
+rapidjson,ab1842a2dae061284c0a62dca1cc6d5e7e37e346,MIT,https://github.com/Tencent/rapidjson/archive/ab1842a2dae061284c0a62dca1cc6d5e7e37e346
+read-edid,3.0.2,BSD-like,http://www.polypux.org/projects/read-edid
+readline,8.2,GPL-3.0+,https://ftpmirror.gnu.org/readline
+retroarch,v1.22.2,GPLv3+,https://github.com/libretro/RetroArch/archive/v1.22.2
+retroarch-assets,818aca56efd784624a241a12936b5c0864e3ddd8,GPL,https://github.com/libretro/retroarch-assets/archive/818aca56efd784624a241a12936b5c0864e3ddd8
+rng-tools,6.17,GPL-2.0,https://github.com/nhorman/rng-tools/archive/v6.17
+rpcbind,1.2.7,BSD-3-Clause,https://downloads.sourceforge.net/project/rpcbind/rpcbind/1.2.7
+rsync,3.3.0,GPL-3.0+ with exceptions,https://rsync.samba.org/ftp/rsync/src
+samba4,4.20.6,GPL-3.0+,https://download.samba.org/pub/samba/stable
+sbc,2.0,LGPL-2.1+ (library),https://cdn.kernel.org/pub/linux/bluetooth
+sdl,1.2.15,LGPL-2.1+,http://www.libsdl.org/release
+sdl12-compat,f94a1ec0069266e40843138d0c5dd2fc6d43734c,LGPLv3,https://github.com/libsdl-org/sdl12-compat
+sdl2,,Zlib,
+sdl2_gfx,1.0.4,Zlib,http://www.ferzkopp.net/Software/SDL2_gfx
+sdl2_image,,Zlib,
+sdl2_mixer,,Zlib,
+sdl2_net,2.2.0,Zlib,http://www.libsdl.org/projects/SDL_net/release
+sdl2_ttf,,Zlib,
+sdl_gfx,2.0.23,Zlib,http://www.ferzkopp.net/Software/SDL_gfx-2.0
+sdl_image,5d792dde2f764daf15dc48521774a3354330db69,Zlib,https://github.com/libsdl-org/SDL_image/archive/5d792dde2f764daf15dc48521774a3354330db69
+sdl_sound,1.0.3,LGPL-2.1+,http://icculus.org/SDL_sound/downloads
+sdl_ttf,70b2940cc75e92aab02a67d2f827caf2836a2c74,Zlib,https://github.com/libsdl-org/SDL_ttf/archive/70b2940cc75e92aab02a67d2f827caf2836a2c74
+seatd,0.9.0,MIT,https://git.sr.ht/~kennylevinsen/seatd/archive
+sed,4.9,GPL-3.0,https://ftpmirror.gnu.org/sed
+sharp-shimmerless-shader,2a74e7af599335c2ce5e493f823a757925c80db3,GPL,https://github.com/Woohyun-Kang/Sharp-Shimmerless-Shader/archive/2a74e7af599335c2ce5e493f823a757925c80db3
+silkyrgb,main,MIT,
+slang-shaders,2a7c1e46ae9573302cf0c060413b33c94a1f9cfa,GPL,https://github.com/libretro/slang-shaders/archive/2a7c1e46ae9573302cf0c060413b33c94a1f9cfa
+smartmontools,7.3,GPL-2.0+,http://downloads.sourceforge.net/project/smartmontools/smartmontools/7.3
+spirv-headers,,MIT,
+spirv-tools,vulkan-sdk-1.4.309.0,Apache-2.0,https://github.com/KhronosGroup/SPIRV-Tools/archive/vulkan-sdk-1.4.309.0
+sqlite,3.47.0,blessing,https://www.sqlite.org/2024
+squashfs,4.6.1,GPL-2.0+,https://github.com/plougher/squashfs-tools/archive/4.6.1
+start-stop-daemon,1.20.7.1,GPL-2.0+,https://snapshot.debian.org/archive/debian/20210109T083441Z/pool/main/d/dpkg
+sway,1.10.1,MIT,https://github.com/swaywm/sway/releases/download/1.10.1
+swaybg,1.2.1,MIT,https://github.com/swaywm/swaybg/releases/download/v1.2.1
+syncthing,v1.29.3,"MPLv2, vendored dependencies licenses probably not listed",https://github.com/syncthing/syncthing/archive/v1.29.3
+sysklogd,2.6.2,BSD-3-Clause,https://github.com/troglobit/sysklogd/releases/download/v2.6.2
+sysvinit,3.04,GPL-2.0+,http://download.savannah.nongnu.org/releases/sysvinit
+tar,1.35,GPL-3.0+,https://ftpmirror.gnu.org/tar
+tinyxml2,10.0.0,Zlib,https://github.com/leethomason/tinyxml2/archive/10.0.0
+tpm2-tools,5.7,BSD-3-Clause,https://github.com/tpm2-software/tpm2-tools/releases/download/5.7
+tpm2-tss,3.2.2,BSD-2-Clause,https://github.com/tpm2-software/tpm2-tss/releases/download/3.2.2
+tree,2.1.1,GPL-2.0+,http://oldmanprogrammer.net/tar/tree
+triggerhappy,0.5.0,GPL-3.0+,https://github.com/wertarbyte/triggerhappy/archive/release/0.5.0
+tzdata,2024a,Public domain,https://www.iana.org/time-zones/repository/releases
+umtool,1.2.0,GPLv2,https://github.com/katie-snow/Ultimarc-linux/archive/1.2.0
+unrar,6.2.12,unrar,https://www.rarlab.com/rar
+unzip,6.0,Info-ZIP,https://snapshot.debian.org/archive/debian/20220916T090657Z/pool/main/u/unzip
+usb_modeswitch,2.6.1,"GPL-2.0+, BSD-2-Clause",http://www.draisberghof.de/usb_modeswitch
+usb_modeswitch_data,20191128,GPL-2.0+,http://www.draisberghof.de/usb_modeswitch
+usbmount,0.0.22,BSD-2-Clause,http://snapshot.debian.org/archive/debian/20141023T043132Z/pool/main/u/usbmount
+usbutils,018,GPL-2.0+ (utils) GPL-2.0 or GPL-3.0 (lsusb.py),https://cdn.kernel.org/pub/linux/utils/usb/usbutils
+util-linux,2.40.2,"GPL-2.0+, BSD-4-Clause, LGPL-2.1+ (libblkid, libfdisk, libmount), BSD-3-Clause (libuuid), BSD-2-Clause (xxhash), ISC (rfkill) MIT (hardlink, flock)",https://cdn.kernel.org/pub/linux/utils/util-linux/v2.40
+util-linux-libs,2.40.2,"LGPL-2.1+ (libblkid, libfdisk, libmount), BSD-3-Clause (libuuid)",https://cdn.kernel.org/pub/linux/utils/util-linux/v2.40
+vaixterm,013e685b775ec4aa5a69a1b35c8fe64b6b4c13bd,MIT,https://github.com/Stanley00/vaixterm.git
+vim,9.1.0145,Charityware,https://github.com/vim/vim/archive/v9.1.0145
+vlc,3.0.21,"GPL-2.0+, LGPL-2.1+",https://get.videolan.org/vlc/3.0.21
+vo-aacenc,0.1.3,Apache-2.0,http://downloads.sourceforge.net/project/opencore-amr/vo-aacenc
+vulkan-headers,,Apache-2.0 or MIT,
+vulkan-loader,v1.4.309,Apache-2.0,https://github.com/KhronosGroup/Vulkan-Loader/archive/v1.4.309
+vulkan-tools,v1.4.309,Apache-2.0,https://github.com/KhronosGroup/Vulkan-Tools/archive/v1.4.309
+vulkan-volk,vulkan-sdk-1.4.309.0,unknown,https://github.com/zeux/volk
+watchdog,5.16,GPL-2.0+,http://downloads.sourceforge.net/sourceforge/watchdog
+wayland,1.23.1,MIT,https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.23.1/downloads
+wayland-protocols,1.44,MIT,https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.44/downloads
+wayland-utils,1.2.0,MIT,https://gitlab.freedesktop.org/wayland/wayland-utils/-/releases/1.2.0/downloads
+wf-recorder,2ad4ee777d1fb0423648183acb863d85a29f2f40,MIT,https://github.com/ammen99/wf-recorder/archive/2ad4ee777d1fb0423648183acb863d85a29f2f40
+wget,1.25.0,GPL-3.0+,https://ftpmirror.gnu.org/wget
+which,2.21,GPL-3.0+,https://ftpmirror.gnu.org/which
+winbtrfs,1.9,unknown,https://github.com/maharmstone/btrfs/releases/download/v1.9
+wireguard-tools,1.0.20210914,GPL-2.0,https://git.zx2c4.com/wireguard-tools/snapshot
+wireless-regdb,2024.07.04,ISC,https://cdn.kernel.org/pub/software/network/wireless-regdb
+wireless_tools,30.pre9,GPL-2.0,https://hewlettpackard.github.io/wireless-tools
+wireplumber,0.5.10,MIT,https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/0.5.10
+wlr-randr,0.5.0,MIT,https://gitlab.freedesktop.org/emersion/wlr-randr/-/archive/0.5.0
+wlroots,0.18.2,MIT,
+wpa_supplicant,2.11,BSD-3-Clause,http://w1.fi/releases
+wsdd,0.7.1,MIT,https://github.com/christgau/wsdd/archive/v0.7.1
+x264,baee400fa9ced6f5481a728138fed6e867b0ff7f,GPL-2.0+,https://code.videolan.org/videolan/x264.git
+x265,3.5,GPL-2.0+,https://bitbucket.org/multicoreware/x265_git/downloads
+xdelta3,3.1.0,Apache-2.0,
+xkeyboard-config,,MIT,
+xz,5.6.3,"Public Domain, BSD-0-Clause, GPL-2.0+, GPL-3.0+, LGPL-2.1+",https://github.com/tukaani-project/xz/releases/download/v5.6.3
+zip,3.0,Info-ZIP,https://sourceforge.net/projects/infozip/files/Zip%203.x%20%28latest%29/3.0
+zstd,1.5.7,BSD-3-Clause or GPL-2.0,https://github.com/facebook/zstd/releases/download/v1.5.7
