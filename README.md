@@ -34,7 +34,7 @@ Known problems and what is planned: [`docs/alpha-checklist.md`](docs/alpha-check
 There is no download yet. Until then you can [build the card file yourself](docs/build.md).
 
 1. Use a card without anything you need: **flashing erases all of it**.
-2. Write `trimui-smart-pro.img` to the whole card, with balenaEtcher or `dd`. Check twice that you picked the card and not a disk of your PC.
+2. Write `squeezers-os-0.1-trimui-smart-pro.img` to the whole card, with balenaEtcher or `dd`. Check twice that you picked the card and not a disk of your PC.
 3. Turn the console off, put the card in, turn it on. The first start takes longer: it makes the last partition as big as the card and copies the
    Wi-Fi firmware from the console's own storage, which it only reads.
 4. Connect to Wi-Fi in the menu.

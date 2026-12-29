@@ -20,7 +20,7 @@ The result is in `work/release`:
 
 | File | What it is |
 |---|---|
-| `trimui-smart-pro.img` | The card file. How to flash it: [README](../README.md) |
+| `squeezers-os-0.1-trimui-smart-pro.img` | The card file. How to flash it: [README](../README.md) |
 | `sources/` | The source code of everything in it. Files over 2 GB are split, join them with `cat name.part* > name` |
 | `SHA256SUMS` | Checksums of both |
 | `alpine-installed` | The packages of the base system with their versions |

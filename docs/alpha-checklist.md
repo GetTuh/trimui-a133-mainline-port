@@ -122,8 +122,8 @@ The biggest and riskiest item, so it gets its own milestone.
 ## M6: Publish
 
 - [ ] Our own name: it mustn't look like an official Knulli release
-- [x] Version number in the menu and in bug reports (`board/.../version`, now "0.1-dev" and the build date; it used to show Knulli's name)
-- [ ] Release version, and the same in the file name
+- [x] Version number in the menu and in bug reports (`board/.../version`, now "0.1" and the build date; it used to show Knulli's name)
+- [x] Release version 0.1, and the same in the file name (2026-12-29)
 - [x] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history (2026-12-29: 173 commits searched for the
   network, key, serial number, card ids, mail address and tokens: nothing; the image is checked at every build)
 - [ ] Licences and credits (list and page written 2026-12-29: `docs/licences.md`, `licenses/packages.csv`). The licence texts are in the card file. Still open:

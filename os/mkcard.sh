@@ -33,4 +33,4 @@ mkfs.ext4 -q -L TSPOS -m 0 -d $t /in/os.ext4 $(($(stat -c %s /in/a133) / 1048576
 ART=/in OUT=/out BOARD=/repo/image bash /repo/image/assemble_image.sh /in/rootfs.ext4 /in/os.ext4
 echo "--- inittab"; grep -v "^#" $r/etc/inittab; echo "--- sizes"; du -sm $r'
 [ ! -e "$in/alpine-installed" ] || mv "$in/alpine-installed" "$out/"
-rm -rf "$in" "$out/boot.fat32.img"; mv "$out/trimui-mainline.img" "$out/trimui-smart-pro.img"; ls -la "$out"
+rm -rf "$in" "$out/boot.fat32.img"; mv "$out/trimui-mainline.img" "$out/squeezers-os-$(cat "$(dirname "$0")/knulli/board/allwinner/a133-mainline/version")-trimui-smart-pro.img"; ls -la "$out"
