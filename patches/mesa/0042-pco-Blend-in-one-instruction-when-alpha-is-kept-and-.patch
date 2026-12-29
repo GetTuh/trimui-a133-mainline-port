@@ -1,0 +1,296 @@
+From b637c17ca87a254e17153e6c9ef8d3d87b28629a Mon Sep 17 00:00:00 2001
+From: trimui-a133 fork <noreply@example.invalid>
+Date: Tue, 29 Dec 2026 03:52:16 +0000
+Subject: [PATCH] pco: Blend in one instruction when alpha is kept, and for
+ screen blending
+
+F16SOP was only used if all four channels are blended in the same way. Very
+often alpha is kept: it isn't in the write mask, or it is blended with ZERO,
+ONE, as PPSSPP does when a game doesn't use the stencil buffer. Its term then
+only has to add the old alpha to zero.
+
+src * (1 - dst) + dst is the same as src + dst * (1 - src), which is the
+instruction for SRC_ALPHA, ONE_MINUS_SRC_ALPHA with another factor.
+
+GE8300, a textured layer of 720x1280 over a background, alpha not written:
+no blending 3.0 -> 2.1 ms, SRC_ALPHA/ONE_MINUS_SRC_ALPHA 4.1 -> 2.5,
+SRC_ALPHA/ONE 3.5 -> 2.5, DST_COLOR/ZERO 3.5 -> 2.5,
+ONE_MINUS_DST_COLOR/ONE 3.7 -> 2.4 (also with alpha written).
+Colours differ by at most 1/255, alpha is exact.
+
+Assisted-by: Claude Opus 5.6
+---
+ src/imagination/pco/pco_group_instrs.c |   6 ++
+ src/imagination/pco/pco_isa.py         |   6 ++
+ src/imagination/pco/pco_map.py         |  12 +++
+ src/imagination/pco/pco_ops.py         |   6 ++
+ src/imagination/pco/pco_sop.c          | 109 +++++++++++++++++++++----
+ 5 files changed, 124 insertions(+), 15 deletions(-)
+
+diff --git a/src/imagination/pco/pco_group_instrs.c b/src/imagination/pco/pco_group_instrs.c
+index 364c1972..941d2761 100644
+--- a/src/imagination/pco/pco_group_instrs.c
++++ b/src/imagination/pco/pco_group_instrs.c
+@@ -68,6 +68,12 @@ static inline bool is_sop(const pco_instr *instr)
+    case PCO_OP_SOP_U8_OVER:
+    case PCO_OP_SOP_U8_DSTA:
+    case PCO_OP_SOP_U8_OVER_A2:
++   case PCO_OP_SOP_U8_PACK_KEEP:
++   case PCO_OP_SOP_U8_ADD_KEEP:
++   case PCO_OP_SOP_U8_MUL_KEEP:
++   case PCO_OP_SOP_U8_OVER_KEEP:
++   case PCO_OP_SOP_U8_SCREEN:
++   case PCO_OP_SOP_U8_SCREEN_KEEP:
+       return true;
+ 
+    default:
+diff --git a/src/imagination/pco/pco_isa.py b/src/imagination/pco/pco_isa.py
+index 150bf008..30d243c5 100644
+--- a/src/imagination/pco/pco_isa.py
++++ b/src/imagination/pco/pco_isa.py
+@@ -1447,6 +1447,12 @@ I_SOP_U8_MUL = f16sop('sop_u8_mul', bytes.fromhex('943a4b7006c0a8b900000f777700'
+ I_SOP_U8_OVER = f16sop('sop_u8_over', bytes.fromhex('9444b40f06c0a8490000873abb00')) # src + dst * (1 - src.a)
+ I_SOP_U8_DSTA = f16sop('sop_u8_dsta', bytes.fromhex('9477477f06c0a8b900000f777700')) # dst.rgb, dst.a * (1 - src.a)
+ I_SOP_U8_OVER_A2 = f16sop('sop_u8_over_a2', bytes.fromhex('9444440706c0a8490000073abb00')) # src.rgb + dst.rgb * (1 - src.a), src.a^2 + dst.a
++I_SOP_U8_PACK_KEEP = f16sop('sop_u8_pack_keep', bytes.fromhex('9477777f06c03a7b00000077b700')) # src.rgb, dst.a
++I_SOP_U8_ADD_KEEP = f16sop('sop_u8_add_keep', bytes.fromhex('9477770f06c0a8790000073abb00')) # src.rgb + dst.rgb, dst.a
++I_SOP_U8_MUL_KEEP = f16sop('sop_u8_mul_keep', bytes.fromhex('943a7b7806c0a8b900000f777700')) # src.rgb * dst.rgb, dst.a
++I_SOP_U8_OVER_KEEP = f16sop('sop_u8_over_keep', bytes.fromhex('9444b40f06c0a8790000873abb00')) # src.rgb + dst.rgb * (1 - src.a), dst.a
++I_SOP_U8_SCREEN = f16sop('sop_u8_screen', bytes.fromhex('943abb0f06c0a8490000873abb00')) # src + dst * (1 - src)
++I_SOP_U8_SCREEN_KEEP = f16sop('sop_u8_screen_keep', bytes.fromhex('943abb0f06c0a8790000873abb00')) # as above for rgb, dst.a
+ 
+ # GCMP
+ I_GCMP = bit_struct(
+diff --git a/src/imagination/pco/pco_map.py b/src/imagination/pco/pco_map.py
+index 236606ae..79f6f96d 100644
+--- a/src/imagination/pco/pco_map.py
++++ b/src/imagination/pco/pco_map.py
+@@ -944,6 +944,12 @@ for op, isa_op in (
+    (O_SOP_U8_OVER, I_SOP_U8_OVER),
+    (O_SOP_U8_DSTA, I_SOP_U8_DSTA),
+    (O_SOP_U8_OVER_A2, I_SOP_U8_OVER_A2),
++   (O_SOP_U8_PACK_KEEP, I_SOP_U8_PACK_KEEP),
++   (O_SOP_U8_ADD_KEEP, I_SOP_U8_ADD_KEEP),
++   (O_SOP_U8_MUL_KEEP, I_SOP_U8_MUL_KEEP),
++   (O_SOP_U8_OVER_KEEP, I_SOP_U8_OVER_KEEP),
++   (O_SOP_U8_SCREEN, I_SOP_U8_SCREEN),
++   (O_SOP_U8_SCREEN_KEEP, I_SOP_U8_SCREEN_KEEP),
+ ):
+    encode_map(op,
+       encodings=[(isa_op, [])],
+@@ -2027,6 +2033,12 @@ for op in (
+    O_SOP_U8_OVER,
+    O_SOP_U8_DSTA,
+    O_SOP_U8_OVER_A2,
++   O_SOP_U8_PACK_KEEP,
++   O_SOP_U8_ADD_KEEP,
++   O_SOP_U8_MUL_KEEP,
++   O_SOP_U8_OVER_KEEP,
++   O_SOP_U8_SCREEN,
++   O_SOP_U8_SCREEN_KEEP,
+ ):
+    group_map(op,
+       hdr=(I_IGRP_HDR_MAIN, [
+diff --git a/src/imagination/pco/pco_ops.py b/src/imagination/pco/pco_ops.py
+index b38b37c1..a30ac28c 100644
+--- a/src/imagination/pco/pco_ops.py
++++ b/src/imagination/pco/pco_ops.py
+@@ -549,6 +549,12 @@ O_SOP_U8_MUL = hw_op('sop.u8.mul', OM_ALU, 1, 3)
+ O_SOP_U8_OVER = hw_op('sop.u8.over', OM_ALU, 1, 3)
+ O_SOP_U8_DSTA = hw_op('sop.u8.dsta', OM_ALU, 1, 3)
+ O_SOP_U8_OVER_A2 = hw_op('sop.u8.over.a2', OM_ALU, 1, 3)
++O_SOP_U8_PACK_KEEP = hw_op('sop.u8.pack.keep', OM_ALU, 1, 3)
++O_SOP_U8_ADD_KEEP = hw_op('sop.u8.add.keep', OM_ALU, 1, 3)
++O_SOP_U8_MUL_KEEP = hw_op('sop.u8.mul.keep', OM_ALU, 1, 3)
++O_SOP_U8_OVER_KEEP = hw_op('sop.u8.over.keep', OM_ALU, 1, 3)
++O_SOP_U8_SCREEN = hw_op('sop.u8.screen', OM_ALU, 1, 3)
++O_SOP_U8_SCREEN_KEEP = hw_op('sop.u8.screen.keep', OM_ALU, 1, 3)
+ 
+ # Pseudo-ops (unmapped).
+ O_FNEG = pseudo_op('fneg', OM_ALU, 1, 1)
+diff --git a/src/imagination/pco/pco_sop.c b/src/imagination/pco/pco_sop.c
+index 8c52fa9e..1bcc1904 100644
+--- a/src/imagination/pco/pco_sop.c
++++ b/src/imagination/pco/pco_sop.c
+@@ -44,6 +44,7 @@ enum sop_mode {
+    SOP_PACK, /** src */
+    SOP_ADD, /** src + dst */
+    SOP_MUL, /** src * dst */
++   SOP_SCREEN, /** src * (1 - dst) + dst */
+    SOP_OVER, /** src + dst * (1 - src.a) */
+    SOP_OVER_A2, /** As above, with src.a * src.a for the alpha channel. */
+ };
+@@ -337,6 +338,43 @@ match_mul(struct sop_ctx *ctx, pco_ref ref, unsigned chan, struct sop_src *src)
+    return false;
+ }
+ 
++/** Matches src * (1 - dst) + dst. */
++static bool match_screen(struct sop_ctx *ctx,
++                         pco_ref ref,
++                         unsigned chan,
++                         struct sop_src *src)
++{
++   ref = resolve(ctx, ref);
++   pco_instr *def = get_def(ctx, ref);
++   pco_instr *mul = NULL;
++   if (pco_ref_has_mods_set(ref) || !def)
++      return false;
++
++   if (is_fop(def, PCO_OP_FMAD, false) && no_mods(def)) {
++      if (is_dst_chan(ctx, def->src[2], chan))
++         mul = def;
++   } else if (is_fop(def, PCO_OP_FADD, false) && no_mods(def)) {
++      for (unsigned s = 0; s < 2 && !mul; ++s) {
++         if (is_dst_chan(ctx, def->src[s], chan))
++            mul = get_def(ctx, resolve(ctx, def->src[!s]));
++      }
++
++      if (!is_fop(mul, PCO_OP_FMUL, false) || !no_mods(mul))
++         return false;
++   }
++
++   if (!mul)
++      return false;
++
++   for (unsigned s = 0; s < 2; ++s) {
++      pco_ref x;
++      if (match_one_minus(ctx, mul->src[s], &x) && is_dst_chan(ctx, x, chan))
++         return get_src(ctx, mul->src[!s], src);
++   }
++
++   return false;
++}
++
+ /** Falls back to the value as is, without folding a factor or clamp. */
+ static bool make_plain(struct sop_src *src)
+ {
+@@ -456,14 +494,23 @@ static bool lower_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+ 
+    ctx->dst_read = NULL;
+ 
++   /* The alpha channel can also stay as it is, e.g. when it isn't written. */
++   bool keep = is_dst_chan(ctx, chan[3], 3);
++   unsigned chans = keep ? 3 : 4;
++
+    pco_ref alpha[4];
+-   bool over = true, add = true, mul = true;
+-   for (unsigned c = 0; c < 4 && over; ++c) {
++   bool over = true, screen = true, add = true, mul = true;
++   for (unsigned c = 0; c < chans && over; ++c) {
+       over = match_over(ctx, chan[c], c, &src[c], &alpha[c]) &&
+              pco_refs_are_equal(alpha[c], alpha[0], false);
+    }
+ 
+-   if (over) {
++   if (over && keep) {
++      if (is_usable(alpha[0]))
++         mode = SOP_OVER;
++      else
++         over = false;
++   } else if (over) {
+       /* The alpha channel is limited to alpha or alpha^2 as its source. */
+       struct sop_src *a = &src[3];
+       bool plain = !pco_ref_is_null(a->ref) &&
+@@ -487,24 +534,33 @@ static bool lower_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+    }
+ 
+    if (!over) {
+-      for (unsigned c = 0; c < 4 && add; ++c)
++      for (unsigned c = 0; c < chans && screen; ++c)
++         screen = match_screen(ctx, chan[c], c, &src[c]);
++   }
++
++   if (!over && !screen) {
++      for (unsigned c = 0; c < chans && add; ++c)
+          add = match_add(ctx, chan[c], c, &src[c]);
+    }
+ 
+-   if (!over && !add) {
+-      for (unsigned c = 0; c < 4 && mul; ++c)
++   if (!over && !screen && !add) {
++      for (unsigned c = 0; c < chans && mul; ++c)
+          mul = match_mul(ctx, chan[c], c, &src[c]);
+    }
+ 
+-   if (!over)
+-      mode = add ? SOP_ADD : (mul ? SOP_MUL : SOP_PACK);
++   if (!over) {
++      mode = screen ? SOP_SCREEN
++                    : (add ? SOP_ADD : (mul ? SOP_MUL : SOP_PACK));
++   }
+ 
+    if (mode == SOP_PACK) {
+-      for (unsigned c = 0; c < 4; ++c) {
++      for (unsigned c = 0; c < chans; ++c) {
+          if (!get_src(ctx, chan[c], &src[c]))
+             return false;
+       }
+-   } else {
++   }
++
++   if (mode != SOP_PACK || keep) {
+       /* The destination is now read at the end of the shader. */
+       if (!ctx->dst_read || ctx->dst_read->parent_block != mov->parent_block)
+          return false;
+@@ -518,6 +574,10 @@ static bool lower_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+       }
+    }
+ 
++   /* Unused, but has to be compatible with blue. */
++   if (keep)
++      src[3] = src[2];
++
+    if (!unify(ctx, &src[0], &src[1]))
+       return false;
+ 
+@@ -559,23 +619,42 @@ static bool lower_pack(struct sop_ctx *ctx, pco_instr *mov, pco_instr *pck)
+ 
+    pco_ref dst = ctx->dst;
+    bool olchk = pco_instr_get_olchk(mov) ||
+-                (mode != SOP_PACK && pco_instr_get_olchk(ctx->dst_read));
++                ((mode != SOP_PACK || keep) && pco_instr_get_olchk(ctx->dst_read));
+ 
+    switch (mode) {
+    case SOP_PACK:
+-      pco_sop_u8_pack(&b, dst, pco_zero, rg, ba, .olchk = olchk);
++      if (keep)
++         pco_sop_u8_pack_keep(&b, dst, dst, rg, ba, .olchk = olchk);
++      else
++         pco_sop_u8_pack(&b, dst, pco_zero, rg, ba, .olchk = olchk);
+       break;
+ 
+    case SOP_ADD:
+-      pco_sop_u8_add(&b, dst, dst, rg, ba, .olchk = olchk);
++      if (keep)
++         pco_sop_u8_add_keep(&b, dst, dst, rg, ba, .olchk = olchk);
++      else
++         pco_sop_u8_add(&b, dst, dst, rg, ba, .olchk = olchk);
+       break;
+ 
+    case SOP_MUL:
+-      pco_sop_u8_mul(&b, dst, dst, rg, ba, .olchk = olchk);
++      if (keep)
++         pco_sop_u8_mul_keep(&b, dst, dst, rg, ba, .olchk = olchk);
++      else
++         pco_sop_u8_mul(&b, dst, dst, rg, ba, .olchk = olchk);
++      break;
++
++   case SOP_SCREEN:
++      if (keep)
++         pco_sop_u8_screen_keep(&b, dst, dst, rg, ba, .olchk = olchk);
++      else
++         pco_sop_u8_screen(&b, dst, dst, rg, ba, .olchk = olchk);
+       break;
+ 
+    case SOP_OVER:
+-      pco_sop_u8_over(&b, dst, dst, rg, ba, .olchk = olchk);
++      if (keep)
++         pco_sop_u8_over_keep(&b, dst, dst, rg, ba, .olchk = olchk);
++      else
++         pco_sop_u8_over(&b, dst, dst, rg, ba, .olchk = olchk);
+       break;
+ 
+    case SOP_OVER_A2: {
+-- 
+2.53.0
+

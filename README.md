@@ -57,7 +57,7 @@ patches/
   linux/         Kernel series (117 patches) and defconfig
   u-boot/        Board support, DRAM arbiter priorities, Wi-Fi MAC alias (3 patches)
   tf-a/          Watchdog fix for system reset (1 patch)
-  mesa/          PowerVR Vulkan driver and Zink fixes (41 patches) and build_mesa.sh
+  mesa/          PowerVR Vulkan driver and Zink fixes (42 patches) and build_mesa.sh
 os/              The games system: image recipe (knulli/), our changes to it (layer/), card file, start and test scripts
 rootfs/          Files installed on the device
   etc/inittab           busybox init: mounts, watchdog, the scripts below, serial shell

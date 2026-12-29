@@ -36,7 +36,7 @@ anisotropy=16.** One full run each of vkmark's default list (10 s per scene) wit
 0039 and Linux 0112, stock is NextUI on the stock kernel and driver. vkmark's own score counts frames that stock hasn't drawn yet,
 see "Stock measured again". The scenes rotate, so only compare runs of the same length.
 
-Patches: `patches/mesa/0011` to `0041`, `patches/linux/0101` to `0115`.
+Patches: `patches/mesa/0011` to `0042`, `patches/linux/0101` to `0117`.
 
 ## Done
 
@@ -268,6 +268,29 @@ pass started with the clear colour or without a load program: missing parts, and
 now always go through the scratch buffer. A first, narrower fix covered passes without load operations only; `split_clear` still failed with
 100000 and 200000 triangles at 4 MB. Test different triangle counts, not one.
 
+### Blending that keeps alpha (Mesa 0042, 2026-12-29)
+
+The one-instruction blending was only used if alpha is blended like the colours. Games often keep it: alpha isn't in the write mask, or it
+is blended with `ZERO, ONE`, which is what PPSSPP sets for every blended draw when the game doesn't use the stencil buffer. Now covered,
+and "screen" blending (`ONE_MINUS_DST_COLOR, ONE`) too. `tools/gpu/kcmp.sh`, a textured layer of 720x1280 over a background, median ms:
+
+| alpha not written | before | now | |
+|---|---|---|---|
+| no blending | 3.01 | 2.12 | -29% |
+| `ONE, ONE_MINUS_SRC_ALPHA` | 3.70 | 2.46 | -34% |
+| `SRC_ALPHA, ONE_MINUS_SRC_ALPHA` | 4.08 | 2.46 | -40% |
+| `SRC_ALPHA, ONE` | 3.48 | 2.46 | -29% |
+| `DST_COLOR, ZERO` | 3.46 | 2.45 | -29% |
+| `DST_COLOR, ONE_MINUS_SRC_ALPHA` | 3.94 | 2.94 | -25% |
+| `ONE_MINUS_DST_COLOR, ONE` (also with alpha) | 3.66 | 2.43 | -34% |
+
+Checked: 54 blend images, colours within 1/255, alpha exact; suite passes, 156/156 images and 16/16 meshes identical. Not covered: a
+constant source alpha with `ONE, ONE_MINUS_SRC_ALPHA` (the compiler has already folded `1 - alpha`), sRGB targets, masks that leave out
+other channels than alpha.
+Tried and wrong: `src * (1 - dst) + dst` written directly, with dst as the 8-bit addend of the colour terms ("V is U8" in
+`f16sop-encoding.md` doesn't work that way there). `src + dst * (1 - src)` is the same and only uses proven parts.
+Two copies of a comparison that write to the same files give false differences: `kcmp.sh` has its own folder per run.
+
 ## Stock measured again (2026-12-28, NextUI on stock's kernel 4.9.191 and driver)
 
 - **vkmark's fps are too high for stock.** The stock driver lets about 180 frames queue up, and vkmark counts frames when
@@ -409,8 +432,8 @@ compare really drawn frames (`tools/gpu/fpsreal.sh`), not vkmark's score.
 - [x] Uniform buffers in shared registers. [x] Tile buffer copies. [x] Fences. [x] F16 blending.
 - [x] What still makes phong and blur slow: number of groups, see "Where to continue".
 - [ ] Texture results as 16-bit floats, so that they need no packing before blending.
-- [ ] Blend modes that still use the slow path: `DST_COLOR`+`ONE_MINUS_SRC_ALPHA`,
-      `ONE_MINUS_DST_COLOR`, and partial colour write masks with blending.
+- [x] Blend modes on the slow path: alpha kept or not written, `ONE_MINUS_DST_COLOR` (0042). Left: `DST_COLOR`+`ONE_MINUS_SRC_ALPHA`
+      with alpha written, constant alpha.
 - [x] Load each constant once. [x] Overlap of vertex and pixel work.
 - [x] Images on an sRGB target: 48/48 identical to the original driver.
 - [x] Development probe hooks removed, patches exported, final build rechecked.
