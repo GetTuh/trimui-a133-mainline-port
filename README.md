@@ -27,18 +27,38 @@ Not submitted upstream yet.
 | Other | ✅ SD card, eMMC, RTC, RGB LEDs (23), UART console, reboot, hardware watchdog |
 | Not working yet | ❌ video encoding. GPU frequency scaling isn't implemented (the GPU runs at a fixed 702 MHz). VP9 hardware decode is not possible: the A133 has no Hantro G2 (see docs/vp9-bringup.md); VP9 decodes in software. |
 
-Suspend (s2idle) re-tested 2026-11-07 with the GPU, video engine and WiFi active (the xradio and sunxi watchdog suspend patches fixed a resume hang in the XR829 driver and a watchdog reset). Wake by RTC alarm and by the power, volume up and volume down keys is verified. The USB gadget re-enumerates after resume (musb "Preserve the session" patch) and the GPU survives suspend (powervr "system sleep PM ops" patch).
+Suspend (s2idle) re-tested 2026-11-07 with the GPU, video engine and WiFi active (the xradio and sunxi watchdog suspend patches fixed a resume hang in the XR829 driver and a watchdog reset). Wake by RTC alarm and by the power, volume up and volume down keys is verified. The USB gadget re-enumerates after resume (musb "Preserve the session" patch) and the GPU survives suspend (powervr "system sleep PM ops" patch). On 2026-12-29: 50 of 50 short sleeps in a row and one of 3 h 18 min; the screen used to stay black after waking, fixed by 0117. There is no suspend to RAM yet.
 
 [`docs/gpu-video.md`](docs/gpu-video.md) describes the GPU and video bring-up in detail.
+
+## The games system (alpha in preparation)
+
+On top of this there is a complete system for playing: our own image, built with Buildroot from Knulli's sources (which build on Batocera),
+with EmulationStation, RetroArch and PPSSPP on the open graphics driver. It isn't an official Knulli release and isn't released yet.
+
+- What works, how it is built and what was tested: [`docs/os-knulli.md`](docs/os-knulli.md)
+- What is still missing before the alpha: [`docs/alpha-checklist.md`](docs/alpha-checklist.md)
+- `os/mkcard.sh` makes one file for a whole SD card. The console's internal storage with the stock system isn't written to: without the
+  card, the stock system starts as before.
+
+### Reporting a bug
+
+Right after the problem, start **Bug report** from Ports (or run `sh /etc/tsp-report.sh` over SSH). It writes `bug-report-<date>.txt`
+into the folder `userdata` of the card's last partition (ext4), so a PC with Linux can read it.
+
+It contains versions, clocks, temperatures, a few settings and the last system messages. Network names, passwords, hardware and network
+addresses, serial numbers and the names of your games are masked. It is plain text: please read it before you attach it to an
+[issue](https://github.com/GetTuh/trimui-a133-mainline-port/issues), and say what you did, what you expected and what happened.
 
 ## Repository layout
 
 ```
 patches/
-  linux/         Kernel series (109 patches) and defconfig
+  linux/         Kernel series (117 patches) and defconfig
   u-boot/        Board support, DRAM arbiter priorities, Wi-Fi MAC alias (3 patches)
   tf-a/          Watchdog fix for system reset (1 patch)
-  mesa/          PowerVR Vulkan driver and Zink fixes (32 patches) and build_mesa.sh
+  mesa/          PowerVR Vulkan driver and Zink fixes (41 patches) and build_mesa.sh
+os/              The games system: image recipe (knulli/), our changes to it (layer/), card file, start and test scripts
 rootfs/          Files installed on the device
   etc/inittab           busybox init: mounts, watchdog, the scripts below, serial shell
   etc/usb-net.sh        USB network gadget (10.55.0.2) and SSH server at boot

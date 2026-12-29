@@ -8,12 +8,12 @@ Goal: a card image that others can flash, play on and contribute to. Started 202
 2. A new idea goes to **Parking lot**, not into the open milestone.
 3. A bug stops the open milestone only if it breaks its "Done when" line. Otherwise it goes to **Known issues**.
 
-**Open now: M4** (M3 waits only for things the user has to do; M1 done 2026-12-28; M2 done except for a real blank card: the user has no spare one, so it stays open, 2026-12-28)
+**Open now: M6, only what needs no hardware risk** (the user, 2026-12-29: "work on something less risky"; M4 is paused before the first try of the new boot firmware) (M3 waits only for things the user has to do; M1 done 2026-12-28; M2 done except for a real blank card: the user has no spare one, so it stays open, 2026-12-28)
 
 ## Waiting for the user
 
 - M4: be there when the new boot firmware (sleep stage 1) is tried for the first time: if it doesn't start, the card has to go into a PC
-- M4: press the power button, wait a few seconds, press it again: is the picture back? (kernel with 0117; a few times)
+- M4: sleep and wake with the power button a few more times (picture back once after 3 h 18 min of sleep, confirmed by the user 2026-12-29)
 - M3: headphones: does the sound switch over, is it loud enough, any noise?
 - M3: one run on battery from full until it turns itself off (just leave it on; the log is written by itself)
 - M3: a Dreamcast game (and its BIOS), an N64 and a PS1 game, played for a few minutes
@@ -104,8 +104,9 @@ The biggest and riskiest item, so it gets its own milestone.
 - [ ] No keys, Wi-Fi data, personal names or addresses in the image, the repo and its history
 - [ ] Licences and credits: Knulli, Batocera, Buildroot, Mesa, Linux, sway; sources or build steps for everything GPL
 - [ ] Builds from the repo alone on another PC, written steps
-- [ ] How to report a bug: one command that collects logs without private data
-- [ ] README: what it is, how to flash, how to go back to stock, what works
+- [x] How to report a bug: one command that collects logs without private data (2026-12-29: `os/tsp-report.sh`, "Bug report" in Ports, README.
+  All 30 private words of the user's console planted in a text: none got through. Not in an image yet)
+- [ ] README: what it is, how to flash, how to go back to stock, what works (what it is and bug reports written 2026-12-29; flashing comes with the release)
 - [ ] Known issues, and a list of good first tasks
 
 **Done when:** the final file passes the M2 and M3 checks again on a blank card. Then release.
