@@ -1,0 +1,40 @@
+Power saver: look for buttons 100 times a second instead of 1000 while nothing happens
+
+--- a/es-app/src/main.cpp
++++ b/es-app/src/main.cpp
+@@ -451,6 +451,23 @@
+ 
+ // #include "utils/MathExpr.h"
+ 
++// Like SDL_WaitEventTimeout. With a gamepad open, SDL looks for events 1000 times a second, which
++// keeps the CPU awake in the idle menu. 100 times is enough to notice a button
++static int waitEvent(SDL_Event* event, int timeout)
++{
++	Uint32 start = SDL_GetTicks();
++
++	while (!SDL_PollEvent(event))
++	{
++		if (timeout >= 0 && SDL_GetTicks() - start >= (Uint32)timeout)
++			return 0;
++
++		SDL_Delay(10);
++	}
++
++	return 1;
++}
++
+ int main(int argc, char* argv[])
+ {
+ 	// Utils::MathExpr::performUnitTests();
+@@ -695,9 +712,9 @@
+ 		int eventResult;
+ 
+ 		if (screenSaverWait)
+-			eventResult = SDL_WaitEventTimeout(&event, screenSaverTimeout);
++			eventResult = waitEvent(&event, screenSaverTimeout);
+ 		else if (ps_standby)
+-			eventResult = SDL_WaitEventTimeout(&event, PowerSaver::getTimeout());
++			eventResult = waitEvent(&event, PowerSaver::getTimeout());
+ 		else
+ 			eventResult = SDL_PollEvent(&event);
+ 

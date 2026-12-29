@@ -170,8 +170,8 @@ Not before the alpha is out.
   options, cheats, and "Advanced", which opens RetroArch's own menu. Menu + another button must keep working (volume, brightness, quit).
   To find out: programs that aren't RetroArch (PPSSPP, ports) need their own way to save, load and pause
 - [x] PPSSPP shown directly (2026-12-29, all programs)
-- "show FPS" for PPSSPP
-- The menu's web interface starts a game once for every system it is listed in: Doom (`prboom` and `ports`) starts twice. From the menu itself: once
+- [x] "Show framerate" for PPSSPP, and its rewind (2026-12-29: Knulli wrote option names PPSSPP doesn't know any more)
+- [x] The menu's web interface started a game once for every system it is listed in, so Doom started twice (fixed 2026-12-29)
 - RGB lights, Bluetooth in the menu, evmapy hotkeys
 - **Pocket Native** (https://github.com/whovian64/pocket-native, asked for by the user): 3DS games recompiled to native ARM64 instead of
   emulated. Its README lists the TrimUI Smart Pro as played by testers, on TrimUI's own firmware, "OpenGL ES only, and some games may crash". Aim for its **Vulkan** renderer
@@ -211,6 +211,19 @@ killed and the menu kept running. The swap held 320 MB in 193 MB of memory (libr
 
 **Less GPU work** (2026-12-29, details in `docs/gpu-driver-progress.md`): no copy of each frame by the compositor (14-16% of the GPU, in everything), and
 RetroArch draws simple games with Vulkan (31-34% instead of 54-63%).
+
+**Less CPU work** (2026-12-29):
+
+| | before | now |
+|---|---|---|
+| compositor (sway) during a game, share of one core | 17-19% | 4-5% |
+| menu process wake-ups per second, idle | 950 | 99 |
+| timer interrupts per second, idle menu | 1604 | 659 |
+| menu process, idle, share of one core (the rest is decoding its music) | 10.1% | 7.0% |
+| "Sparta", first fight, 1608 MHz, 55 s, two runs each | 38.2 / 38.6 fps | **41.1 / 41.5 fps** |
+
+"Sparta" got 40.4 / 40.3 fps from showing frames directly and the kernel without tracing, the rest from the compositor keeping the framebuffer
+of each game buffer (wlroots patch 0002) instead of setting it up again for every frame.
 
 **Function tracing off in the kernel** (2026-12-29, GCC, nothing else changed, one core, median):
 

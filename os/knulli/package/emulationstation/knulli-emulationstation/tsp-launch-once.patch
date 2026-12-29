@@ -1,0 +1,12 @@
+Starting a game through the web interface started it once for every system that lists it.
+
+--- a/es-app/src/services/HttpServerThread.cpp
++++ b/es-app/src/services/HttpServerThread.cpp
+@@ -615,6 +615,7 @@
+ 						w->cancelScreenSaver();
+ 						ViewController::get()->launch(file);
+ 					});
++					return; // a game can be in several systems (Doom: prboom and ports), start it once
+ 				}
+ 			}
+ 		}

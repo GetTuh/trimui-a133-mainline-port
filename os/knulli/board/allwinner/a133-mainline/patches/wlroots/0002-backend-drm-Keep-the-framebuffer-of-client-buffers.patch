@@ -1,0 +1,26 @@
+From: trimui-a133 fork <noreply@example.invalid>
+Subject: [PATCH] backend/drm: Keep the framebuffer of client buffers
+
+With direct scan-out, each frame of a program was imported into the display
+driver again: 900 pages mapped, cleaned from the cache and unmapped, 19% of a
+CPU core at 60 frames/s on the A133P.
+
+Assisted-by: Claude Opus 5.6
+
+--- a/backend/drm/fb.c
++++ b/backend/drm/fb.c
+@@ -228,6 +228,14 @@
+ 
+ bool drm_fb_import(struct wlr_drm_fb **fb_ptr, struct wlr_drm_backend *drm,
+ 		struct wlr_buffer *buf, const struct wlr_drm_format_set *formats) {
++	// A client buffer is a new wrapper for each commit. Remember the
++	// framebuffer on the buffer inside, which the client uses again, and lock
++	// that one: it's released when it's no longer on screen.
++	struct wlr_client_buffer *client_buffer = wlr_client_buffer_get(buf);
++	if (client_buffer != NULL && client_buffer->source != NULL) {
++		buf = client_buffer->source;
++	}
++
+ 	struct wlr_drm_fb *fb;
+ 	struct wlr_addon *addon = wlr_addon_find(&buf->addons, drm, &fb_addon_impl);
+ 	if (addon != NULL) {

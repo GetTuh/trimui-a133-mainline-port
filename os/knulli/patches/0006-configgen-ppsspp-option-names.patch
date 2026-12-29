@@ -1,0 +1,43 @@
+configgen: PPSSPP 1.19 has new names for the options "show FPS", vertical sync and rewind. The old ones did nothing.
+
+--- a/package/system/knulli-configgen/configgen/configgen/generators/ppsspp/ppssppConfig.py
++++ b/package/system/knulli-configgen/configgen/configgen/generators/ppsspp/ppssppConfig.py
+@@ -54,9 +54,9 @@
+ 
+     # Display FPS
+     if system.isOptSet('showFPS') and system.getOptBoolean('showFPS') == True:
+-        iniConfig.set("Graphics", "ShowFPSCounter", "3") # 1 for Speed%, 2 for FPS, 3 for both
++        iniConfig.set("Graphics", "iShowStatusFlags", "6") # 2 for FPS, 4 for Speed%, 8 for the battery, added up
+     else:
+-        iniConfig.set("Graphics", "ShowFPSCounter", "0")
++        iniConfig.set("Graphics", "iShowStatusFlags", "0")
+ 
+     # Frameskip
+     iniConfig.set("Graphics", "FrameSkipType", "0") # Use number and not percent
+@@ -87,10 +87,11 @@
+             iniConfig.set("Graphics", "AutoFrameSkip", "True")
+ 
+     # VSync Interval
+-    if system.isOptSet('vsyncinterval') and system.getOptBoolean('vsyncinterval') == False:
+-        iniConfig.set("Graphics", "VSyncInterval", "False")
++    # Off unless chosen: nothing tears in a compositor
++    if system.isOptSet('vsyncinterval') and system.getOptBoolean('vsyncinterval') == True:
++        iniConfig.set("Graphics", "VSync", "True")
+     else:
+-        iniConfig.set("Graphics", "VSyncInterval", "True")
++        iniConfig.set("Graphics", "VSync", "False")
+ 
+     # Texture Scaling Level
+     if system.isOptSet('texture_scaling_level'):
+@@ -138,9 +139,9 @@
+ 
+     # Rewinding
+     if system.isOptSet('rewind') and system.getOptBoolean('rewind') == True:
+-        iniConfig.set("General", "RewindFlipFrequency", "300") # 300 = every 5 seconds
++        iniConfig.set("General", "RewindSnapshotInterval", "5") # seconds
+     else:
+-        iniConfig.set("General", "RewindFlipFrequency",  "0")
++        iniConfig.set("General", "RewindSnapshotInterval", "0")
+     # Cheats
+     if system.isOptSet('enable_cheats'):
+         iniConfig.set("General", "EnableCheats", system.config["enable_cheats"])
