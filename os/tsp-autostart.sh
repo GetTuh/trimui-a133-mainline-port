@@ -30,6 +30,15 @@ preload() {	# What the first game start needs, read ahead while the user looks a
 	sleep 2; nice -n 19 chroot $R /usr/bin/tsp-preload > /dev/null 2>&1; echo "preload: $?, $(cut -d' ' -f1 /proc/uptime) s after power-on"
 	[ ! -x $R/usr/bin/tsp-portmaster ] || nice -n 19 chroot $R /usr/bin/env -i PATH=/usr/bin:/usr/sbin:/bin:/sbin /usr/bin/tsp-portmaster
 }
+first_song() {	# A song in /userdata/system/first-song is the first one after power-on: until it plays, the menu finds no other
+	D=$R/usr/share/knulli/music; sh /root/tsp-knulli.sh start > /dev/null; F=$R/userdata/system/first-song
+	[ -n "$(ls $F 2>/dev/null)" ] && [ -d $D ] && mount --bind $F $D || return 0
+	( i=0; while [ $i -lt 120 ]; do
+		p=$(pidof emulationstation) && ls -l $(printf '/proc/%s/fd ' $p) 2>/dev/null | grep -q "/music/\|/first-song/" && break
+		sleep 0.5; i=$((i + 1))
+	done; umount -l $D; echo "first song: $i, $(cut -d' ' -f1 /proc/uptime) s after power-on" ) &
+}
+first_song
 network &
 preload &
 sh /etc/tsp-battery.sh > /tmp/battery.log 2>&1 &
